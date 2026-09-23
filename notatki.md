@@ -12,4 +12,11 @@ ng version
 
 npm i -g @angular/cli@latest
 
+Angular CLI       : 22.1.8
+
+# Workspace
+
+ng new sages --directory="." -s --style scss --routing --skip-install --ssr true --standalone true --zoneless false 
+
+
 
