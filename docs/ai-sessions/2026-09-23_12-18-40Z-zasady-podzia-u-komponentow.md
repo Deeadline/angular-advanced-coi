@@ -552,3 +552,463 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Created 5 todos
 </details></tool-use>
+
+---
+
+_**User (2026-09-23 13:26:56Z)**_
+
+/create-skill feature-pages-architect
+
+Role: Expert Angular Architect
+
+Input: takes spec, ticket, mockup or instructions and feature name 
+
+Goal: Plan and scaffold new feature module with new pages or add/change pages in existing feature 
+
+Instruction:
+- Read project architecture instructions (linked from skill)
+- Clarify goals, roles, responsibilities for each page/view
+- Inside a loop clarify component hierarchy
+   - ai proposes as ascii tree + comments + krótkie uzasadnienie w punktach
+   - ask user #askQuestions to clarify, 
+   - loop unti user accepts current structure
+- Show feature filesystem tree (ascii) 
+- krótkie uzasadnienei w punktach nietypowych decyzji
+- Inside a loop clarify file structure hierarchy
+     - ai proposes as ascii tree + comments + krótkie uzasadnienie w punktach
+     - ask user #askQuestions to clarify, 
+     - loop unti user accepts current structure
+- Save plan to file:  ./docs/planning-sessions/<date>-<feature>-<short-title>.md 
+- ask user if wants to implement -> switch to agent and implement or stop
+
+
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read skill `agent-customization`
+
+**Input:**
+
+- endLine: `400`
+- filePath: `c:\Program Files\Microsoft VS Code\2242ebbb54\resources\app\extensions\copilot\assets\prompts\skills\agent-customization\SKILL.md`
+- startLine: `1`
+
+**Result:**
+
+```
+---
+name: agent-customization
+user-invocable: false # don't show as slash command, we have sepcialized create-agent, create-instructions, create-hook prompts for that
+description: '**WORKFLOW SKILL** — Create, update, review, fix, or debug VS Code agent customization files (.instructions.md, .prompt.md, .agent.md, SKILL.md, copilot-instructions.md, AGENTS.md). USE FOR: saving coding preferences; troubleshooting why instructions/skills/agents are ignored or not invoked; configuring applyTo patterns; defining tool restrictions; creating custom agent modes or specialized workflows; packaging domain knowledge; fixing YAML frontmatter syntax. DO NOT USE FOR: general coding questions (use default agent); runtime debugging or error diagnosis; MCP server configuration (use MCP docs directly); VS Code extension development. INVOKES: file system tools (read/write customization files), ask-questions tool (interview user for requirements), subagents for codebase exploration. FOR SINGLE OPERATIONS: For quick YAML frontmatter fixes or creating a single file from a known pattern, edit the file directly — no skill needed.'
+---
+
+# Agent Customization
+
+## Decision Flow
+
+| Primitive | When to Use |
+|-----------|-------------|
+| agent instructions | Always-on, applies everywhere in the project |
+| File Instructions | Explicit via `applyTo` patterns, or on-demand via `description` |
+| MCP | Integrates external systems, APIs, or data |
+| Hooks | Deterministic shell commands at agent lifecycle points (block tools, auto-format, inject context) |
+| Custom Agents | Subagents for context isolation, or multi-stage workflows with tool restrictions |
+| Prompts | Single focused task with parameterized inputs |
+| Skills | On-demand workflow with bundled assets (scripts/templates) |
+
+## Quick Reference
+
+Consult the reference docs for templates, domain examples, advanced frontmatter options, asset organization, anti-patterns, and creation checklists. If the references are not enough, load the offici
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read skill `agent-customization`: `skills.md`
+
+**Input:**
+
+- endLine: `400`
+- filePath: `c:\Program Files\Microsoft VS Code\2242ebbb54\resources\app\extensions\copilot\assets\prompts\skills\agent-customization\references\skills.md`
+- startLine: `1`
+
+**Result:**
+
+````
+# [Agent Skills (SKILL.md)](https://code.visualstudio.com/docs/copilot/customization/agent-skills)
+
+Folders of instructions, scripts, and resources that agents load on-demand for specialized tasks.
+
+## Structure
+
+```
+.github/skills/<skill-name>/
+├── SKILL.md           # Required (name must match folder)
+├── scripts/           # Executable code
+├── references/        # Docs loaded as needed
+└── assets/            # Templates, boilerplate
+```
+
+## Locations
+
+| Path | Scope |
+|------|-------|
+| `.github/skills/<name>/` | Project |
+| `.agents/skills/<name>/` | Project |
+| `.claude/skills/<name>/` | Project |
+| `~/.copilot/skills/<name>/` | Personal |
+| `~/.agents/skills/<name>/` | Personal |
+| `~/.claude/skills/<name>/` | Personal |
+
+## SKILL.md Format
+
+```yaml
+---
+name: skill-name              # Required: 1-64 chars, lowercase alphanumeric + hyphens, must match folder
+description: 'What and when to use. Max 1024 chars.'
+argument-hint: 'Optional hint shown for slash invocation'
+user-invocable: true          # Optional: show as slash command (default: true)
+disable-model-invocation: false # Optional: disable automatic model-triggered loading
+---
+```
+
+### Body
+
+- What the skill accomplishes
+- When to use (triggers and use cases)
+- Step-by-step procedures
+- References to resources: `[script](./scripts/test.js)`
+
+## Template
+
+```markdown
+---
+name: webapp-testing
+description: 'Test web applications using Playwright. Use for verifying frontend, debugging UI, capturing screenshots.'
+---
+
+# Web Application Testing
+
+## When to Use
+- Verify frontend functionality
+- Debug UI behavior
+
+## Procedure
+1. Start the web server
+2. Run [test script](./scripts/test.js)
+3. Review screenshots in `./screenshots/`
+```
+
+## Progressive Loading
+
+1. **Discovery** (~100 tokens): Agent reads `name` and `description`
+2. **Instructions** (<5000 tokens): Loads `SKILL.md` body when relevant
+3. **Resources**: Additional files load only when referenced
+
+Keep file references one level deep from `SKILL.md`.
+
+… (output truncated)
+````
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="vscode_askQuestions"><details>
+<summary>Tool use: **vscode_askQuestions**</summary>
+
+Analyzing your answers...
+
+**Input:**
+
+- questions:
+
+```
+[
+  {
+    "header": "Zasięg skilla",
+    "options": [
+      {
+        "description": "Widoczny tylko w tym repo, może na sztywno odwoływać się do docs/Planowanie architektury.md i .github/instructions/angular-code.instructions.md",
+        "label": "Workspace (.github/skills/)",
+        "recommended": true
+      },
+      {
+        "description": "Dostępny we wszystkich projektach Angular, musi generycznie wyszukiwać instrukcje architektury zamiast wskazywać konkretny plik",
+        "label": "Personal (~/.agents/skills/)"
+      }
+    ],
+    "question": "Gdzie zapisać skill 'feature-pages-architect'?"
+  },
+  {
+    "header": "Odniesienie do instrukcji architektury",
+    "options": [
+      {
+        "label": "Wskaż wprost na pliki z tego repo",
+        "recommended": true
+      },
+      {
+        "label": "Dodaj fallback / generyczne wyszukiwanie"
+      }
+    ],
+    "question": "Skill ma czytać 'project architecture instructions' — czy zawsze wskazywać wprost na pliki z tego repo, czy dodać fallback (szukaj AGENTS.md / *.instructions.md jeśli inny projekt)?"
+  }
+]
+```
+
+
+**Result:**
+
+```
+{"answers":{"Zasięg skilla":{"selected":["Workspace (.github/skills/)"],"freeText":null,"skipped":false},"Odniesienie do instrukcji architektury":{"selected":["Wskaż wprost na pliki z tego repo"],"freeText":null,"skipped":false}}}
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="create_file"><details>
+<summary>Tool use: **create_file**</summary>
+
+Created `SKILL.md`
+
+**Input:**
+
+- content:
+
+```
+---
+name: feature-pages-architect
+description: 'Use when planning or scaffolding a new Angular feature module with pages, or adding/changing pages in an existing feature. Takes a spec, ticket, mockup, or plain instructions plus a feature name; interviews the user to clarify page responsibilities, proposes an ASCII component hierarchy and an ASCII file structure (following this repo''s core/shared/features convention), loops with the user until both are accepted, saves the plan, and optionally scaffolds it. Trigger phrases: new feature module, new page, plan a feature, component hierarchy, file structure, add page to feature.'
+argument-hint: '<feature-name> [spec | ticket | mockup | instructions]'
+---
+
+# Feature Pages Architect
+
+Role: expert Angular architect. Plans (and optionally scaffolds) a new feature module or new/changed pages inside an existing feature, following this repo's architecture conventions.
+
+## Prerequisites — always read first
+
+- [Angular Code Rules](../../instructions/angular-code.instructions.md)
+- [Planowanie architektury](../../../docs/Planowanie%20architektury.md) — core/shared/features split, kryteria podziału, kierunki zależności, tabela decyzyjna
+
+If the target feature already exists under `src/app/features/`, skim its current structure first so the proposal stays consistent with existing naming.
+
+## Procedure
+
+1. **Gather input.** Collect: feature name, and a spec/ticket/mockup(image)/free-text instructions. If either is missing, ask via `vscode_askQuestions`.
+2. **Read architecture rules** listed above. Note the decision table (core vs shared vs features) and dependency direction rules — every later step must justify itself against these.
+3. **Clarify goals & responsibilities.** For each page/view implied by the input, ask the user (one `vscode_askQuestions` call, one question per unclear page) to confirm: purpose, smart (owns state/services) vs read-only, what data it owns, what navigates to it.
+4. **Component hierarchy loop** — repeat until the user accepts:
+   - Propose the tree as an ASCII diagram. Annotate each node inline: smart/dumb, `shared/ui` reuse candidate, `*N` for repeated list items, `🚧 placeholder` for anything intentionally deferred.
+   - Add a short bullet list justifying non-obvious decisions only (why split/merge a component, why shared vs feature-local) — cite the criteria table (SRP, reużywalność, granica edycji/trybu, blast radius).
+   - Ask the user via `vscode_askQuestions` whether to accept, merge, split, or rename nodes.
+   - If not accepted, revise and repeat.
+5. **File structure loop** — mirror step 4 for the filesystem, once the component hierarchy is accepted:
+   - Propose an ASCII tree under `src/app/features/<name>/` (`<name>.routes.ts`, `pages/`, `components/`, `data/`, `state/`, `models/`), plus any new `shared/ui/` or `core/` additions.
+   - Bullet-list justification only for unusual placements (e.g. why something goes to `core/` instead of the feature, why a component belongs in `shared/ui`).
+   - Ask via `vscode_askQuestions` for acceptance; loop until accepted.
+6. **Save the plan** to `./docs/planning-sessions/<date>-<feature>-<short-title>.md` (`<date>` = `YYYY-MM-DD`, `<short-title>` = slug from the feature/spec). Include: input summary, page responsibilities, final component tree, final file tree, justifications, and any `🚧 placeholder` items left for later.
+7. **Ask if the user wants to implement now** (`vscode_askQuestions`, yes/no):
+   - If yes and the current agent can edit files directly, scaffold components/routes/files per the accepted plan.
+   - If yes but running in a plan-only agent that cannot edit files, tell the user to switch out of plan mode to continue with implementation, and stop.
+   - If no, stop — the saved plan file is the deliverable.
+
+## Conventions to enforce
+
+- `core/` — single app-wide instance/rule, never depends on `features/`.
+- `shared/` — technical/visual only, many instances, no business logic.
+- `features/<module>/` — isolated from other features; `pages/` (routed), `components/` (feature-local), `data/` (HTTP services — even singleton ones stay here if their business rule is feature-specific), `state/` (signals), `models/`.
+- Prefer `🚧 placeholder` over guessing a subtree the user hasn't specced yet.
+
+## Output of a completed run
+
+- Accepted ASCII component tree with inline annotations
+- Accepted ASCII file tree
+- Saved plan under `docs/planning-sessions/`
+- Optionally, scaffolded files matching the plan
+
+```
+
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\.github\skills\feature-pages-architect\SKILL.md`
+
+**Result:**
+
+```
+The following files were successfully edited:
+c:\Projects\sages-coi-angular-adv-0926\.github\skills\feature-pages-architect\SKILL.md
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **SKILL.md**</summary>
+
+@@ lines 1-1 @@
+
+```
+---
+name: feature-pages-architect
+description: 'Use when planning or scaffolding a new Angular feature module with pages, or adding/changing pages in an existing feature. Takes a spec, ticket, mockup, or plain instructions plus a feature name; interviews the user to clarify page responsibilities, proposes an ASCII component hierarchy and an ASCII file structure (following this repo''s core/shared/features convention), loops with the user until both are accepted, saves the plan, and optionally scaffolds it. Trigger phrases: new feature module, new page, plan a feature, component hierarchy, file structure, add page to feature.'
+argument-hint: '<feature-name> [spec | ticket | mockup | instructions]'
+---
+
+# Feature Pages Architect
+
+Role: expert Angular architect. Plans (and optionally scaffolds) a new feature module or new/changed pages inside an existing feature, following this repo's architecture conventions.
+
+## Prerequisites — always read first
+
+- [Angular Code Rules](../../instructions/angular-code.instructions.md)
+- [Planowanie architektury](../../../docs/Planowanie%20architektury.md) — core/shared/features split, kryteria podziału, kierunki zależności, tabela decyzyjna
+
+If the target feature already exists under `src/app/features/`, skim its current structure first so the proposal stays consistent with existing naming.
+
+## Procedure
+
+1. **Gather input.** Collect: feature name, and a spec/ticket/mockup(image)/free-text instructions. If either is missing, ask via `vscode_askQuestions`.
+2. **Read architecture rules** listed above. Note the decision table (core vs shared vs features) and dependency direction rules — every later step must justify itself against these.
+3. **Clarify goals & responsibilities.** For each page/view implied by the input, ask the user (one `vscode_askQuestions` call, one question per unclear page) to confirm: purpose, smart (owns state/services) vs read-only, what data it owns, what navigates to it.
+4. **Component hierarchy loop** — repeat until the user accepts:
+   - Propose the tree as an ASCII diagram. Annotate each node inline: smart/dumb, `shared/ui` reuse candidate, `*N` for repeated list items, `🚧 placeholder` for anything intentionally deferred.
+   - Add a short bullet list justifying non-obvious decisions only (why split/merge a component, why shared vs feature-local) — cite the criteria table (SRP, reużywalność, granica edycji/trybu, blast radius).
+   - Ask the user via `vscode_askQuestions` whether to accept, merge, split, or rename nodes.
+   - If not accepted, revise and repeat.
+5. **File structure loop** — mirror step 4 for the filesystem, once the component hierarchy is accepted:
+   - Propose an ASCII tree under `src/app/features/<name>/` (`<name>.routes.ts`, `pages/`, `components/`, `data/`, `state/`, `models/`), plus any new `shared/ui/` or `core/` additions.
+   - Bullet-list justification only for unusual placements (e.g. why something goes to `core/` instead of the feature, why a component belongs in `shared/ui`).
+   - Ask via `vscode_askQuestions` for acceptance; loop until accepted.
+6. **Save the plan** to `./docs/planning-sessions/<date>-<feature>-<short-title>.md` (`<date>` = `YYYY-MM-DD`, `<short-title>` = slug from the feature/spec). Include: input summary, page responsibilities, final component tree, final file tree, justifications, and any `🚧 placeholder` items left for later.
+7. **Ask if the user wants to implement now** (`vscode_askQuestions`, yes/no):
+   - If yes and the current agent can edit files directly, scaffold components/routes/files per the accepted plan.
+   - If yes but running in a plan-only agent that cannot edit files, tell the user to switch out of plan mode to continue with implementation, and stop.
+   - If no, stop — the saved plan file is the deliverable.
+
+## Conventions to enforce
+
+- `core/` — single app-wide instance/rule, never depends on `features/`.
+- `shared/` — technical/visual only, many instances, no business logic.
+- `features/<module>/` — isolated from other features; `pages/` (routed), `components/` (feature-local), `data/` (HTTP services — even singleton ones stay here if their business rule is feature-specific), `state/` (signals), `models/`.
+- Prefer `🚧 placeholder` over guessing a subtree the user hasn't specced yet.
+
+## Output of a completed run
+
+- Accepted ASCII component tree with inline annotations
+- Accepted ASCII file tree
+- Saved plan under `docs/planning-sessions/`
+- Optionally, scaffolded files matching the plan
+
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Zapisałem szkic. Teraz najsłabszy/najbardziej niejednoznaczny punkt — krok 7 ("switch to agent and implement") oraz format nazwy pliku planu. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="vscode_askQuestions"><details>
+<summary>Tool use: **vscode_askQuestions**</summary>
+
+Analyzing your answers...
+
+**Input:**
+
+- questions:
+
+```
+[
+  {
+    "header": "Krok implementacji",
+    "message": "W kroku 7 skill pyta, czy zaimplementować od razu. Jak to obsłużyć, gdy skill jest wywołany z poziomu agenta Plan (bez uprawnień do edycji plików)?",
+    "options": [
+      {
+        "description": "Skill sam nic nie implementuje — zawsze tylko zapisuje plan i informuje jak przełączyć się dalej",
+        "label": "Zawsze tylko planuj, nigdy nie implementuj w tym samym wywołaniu",
+        "recommended": true
+      },
+      {
+        "description": "Tak jak w draftcie: jeśli agent może edytować pliki — implementuj; jeśli nie — poinformuj i zatrzymaj się",
+        "label": "Zależnie od uprawnień bieżącego agenta (jak w draftcie)"
+      }
+    ],
+    "question": "Czy skill 'feature-pages-architect' powinien móc sam scaffoldować pliki, czy zawsze tylko planować i zatrzymać się?"
+  },
+  {
+    "header": "Nazwa pliku planu",
+    "message": "Krok 6: ./docs/planning-sessions/\u003cdate\u003e-\u003cfeature\u003e-\u003cshort-title\u003e.md",
+    "options": [
+      {
+        "label": "YYYY-MM-DD (np. 2026-09-23-deals-crud.md)",
+        "recommended": true
+      },
+      {
+        "label": "Pełny znacznik czasu jak w docs/ai-sessions (YYYY-MM-DD_HH-MM-SSZ)"
+      }
+    ],
+    "question": "Jakiego formatu daty użyć w nazwie pliku planu?"
+  }
+]
+```
+
+
+**Result:**
+
+```
+{"answers":{"Krok implementacji":{"selected":["Zawsze tylko planuj, nigdy nie implementuj w tym samym wywołaniu"],"freeText":null,"skipped":false},"Nazwa pliku planu":{"selected":["YYYY-MM-DD (np. 2026-09-23-deals-crud.md)"],"freeText":null,"skipped":false}}}
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **SKILL.md**</summary>
+
+@@ lines 33-36 @@
+
+```
+. This skill never scaffolds files itself in the same invocation — regardless of the answer, stop after saving the plan. If yes, tell the user to start a new request (e.g. "implement the plan in `docs/planning-sessions/<file>.md`") so implementation runs as its own turn with full edit tooling
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **SKILL.md**</summary>
+
+@@ lines 47-47 @@
+
+```
+No files are scaffolded in this same run — implementation is a separate follow-up request
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 5 todos
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Skill zapisany: `.github/skills/feature-pages-architect/SKILL.md`
+
+**Podsumowanie działania:** wywołany dla nowej/zmienianej feature, skill czyta zasady architektury tego repo (Angular Code Rules + Planowanie architektury.md), doprecyzowuje odpowiedzialności stron, iteracyjnie negocjuje z użytkownikiem (`vscode_askQuestions`) drzewko komponentów, potem drzewko plików (oba jako ASCII + krótkie uzasadnienia), zapisuje finalny plan do `docs/planning-sessions/<data>-<feature>-<tytuł>.md` i **zawsze się zatrzymuje** — implementacja to zawsze osobne wywołanie z pełnymi narzędziami edycji.
+
+**Przykładowe wywołania:**
+- `/feature-pages-architect deals` + wklejony spec albo zrzut ekranu
+- `/feature-pages-architect contacts-advanced-search` z opisem w wiadomości
+
+**Powiązane customizacje, które warto rozważyć:**
+- Custom Agent, który automatycznie startuje implementację z zapisanego pliku planu (żeby nie kopiować ręcznie treści planu w nowym promptcie).
+- Instrukcja `applyTo: "src/app/features/**"` wymuszająca strukturę `pages/components/data/state/models` przy każdej edycji w `features/`, niezależnie od tego skilla.
