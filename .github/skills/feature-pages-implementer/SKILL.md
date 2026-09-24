@@ -321,3 +321,48 @@ Use state/services when multiple responsibilities actually need coordination.
 
 ---
 
+
+
+# 15. Separate responsibilities by rate of change
+
+For every piece of information ask:
+
+```text
+Is this static?
+Is this configuration?
+Is this runtime input?
+Is this mutable UI state?
+Is this remote data?
+Is this derived?
+```
+
+Place it at the owner that naturally controls that change.
+
+Avoid chains of pass-through inputs for stable values.
+
+A child that logically owns stable configuration should not require every parent to repeatedly supply the same unchanged value.
+
+---
+
+# 16. Implement component APIs semantically
+
+Inputs and outputs should represent domain/UI meaning rather than implementation details.
+
+Prefer:
+
+```text
+status
+variant
+readonly
+selectedItem
+save
+cancel
+```
+
+over APIs that expose internal CSS/layout mechanics.
+
+Avoid collections of overlapping boolean style flags.
+
+When mutually exclusive visual modes exist, prefer one semantic variant.
+
+---
