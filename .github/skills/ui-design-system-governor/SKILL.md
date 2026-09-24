@@ -210,5 +210,24 @@ control text → label
 
 Do not tune font size/weight independently for every element.
 
+
+---
+
+## 8. Add interaction states
+
+For interactive elements validate:
+
+```text
+default
+hover
+focus-visible
+active/selected
+disabled
+error where applicable
+```
+
+Prefer Material/shared component behavior.
+
+Do not recreate established control behavior with custom CSS.
 ---
 
