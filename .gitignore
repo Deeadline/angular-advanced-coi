@@ -14,7 +14,8 @@ npm-debug.log
 yarn-error.log
 
 # IDEs and editors
-.idea/
+.idea/*
+!.idea/templates/
 .project
 .classpath
 .c9/

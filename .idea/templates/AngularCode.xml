@@ -1,0 +1,19 @@
+<templateSet group="AngularCode">
+  <template name="matcard" value="&lt;mat-card&gt;&#10;  &lt;!-- Optional header slot: avatar, title, and subtitle --&gt;&#10;  &lt;mat-card-header&gt;&#10;    $AVATAR$&#10;    &lt;mat-card-title&gt;$TITLE$&lt;/mat-card-title&gt;&#10;    $SUBTITLE$&#10;  &lt;/mat-card-header&gt;&#10;&#10;  $IMAGE$&#10;&#10;  &lt;!-- Main content slot --&gt;&#10;  &lt;mat-card-content&gt;&#10;    &lt;p&gt;$CONTENT$&lt;/p&gt;&#10;  &lt;/mat-card-content&gt;&#10;&#10;  &lt;!-- Optional actions slot --&gt;&#10;  &lt;mat-card-actions align=&quot;end&quot;&gt;&#10;    &lt;button mat-button type=&quot;button&quot;&gt;$CANCEL$&lt;/button&gt;&#10;    &lt;button mat-raised-button color=&quot;primary&quot; type=&quot;button&quot;&gt;$SAVE$&lt;/button&gt;&#10;  &lt;/mat-card-actions&gt;&#10;&#10;  $FOOTER$&#10;&lt;/mat-card&gt;$END$" description="Insert an Angular Material card. Tab through each variable: overtype the optional (commented) ones to enable them, or just Tab past to leave them commented out." toReformat="false" toShortenFQNames="true">
+    <variable name="AVATAR" expression="" defaultValue="&quot;&lt;!-- &lt;div mat-card-avatar class='example-header-image'&gt;&lt;/div&gt; --&gt;&quot;" alwaysStopAt="true" />
+    <variable name="TITLE" expression="" defaultValue="&quot;Card title&quot;" alwaysStopAt="true" />
+    <variable name="SUBTITLE" expression="" defaultValue="&quot;&lt;!-- &lt;mat-card-subtitle&gt;Optional subtitle&lt;/mat-card-subtitle&gt; --&gt;&quot;" alwaysStopAt="true" />
+    <variable name="IMAGE" expression="" defaultValue="&quot;&lt;!-- &lt;img mat-card-image src='image-url' alt='Card image'&gt; --&gt;&quot;" alwaysStopAt="true" />
+    <variable name="CONTENT" expression="" defaultValue="&quot;Card content&quot;" alwaysStopAt="true" />
+    <variable name="CANCEL" expression="" defaultValue="&quot;Cancel&quot;" alwaysStopAt="true" />
+    <variable name="SAVE" expression="" defaultValue="&quot;Save&quot;" alwaysStopAt="true" />
+    <variable name="FOOTER" expression="" defaultValue="&quot;&lt;!-- &lt;mat-card-footer&gt;Footer content&lt;/mat-card-footer&gt; --&gt;&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="HTML" value="true" />
+    </context>
+  </template>
+  <template name="xtest" value="/** &#10;* HELP: for more info @see http://gooole.com&#10;* FIXME: Replace this with proper jsdoc&#10;*/&#10;test('$NAME$', () =&gt; {&#10;&#9;$END$&#10;});&#10;&#10;// Uncomment or remove: &#10;// variant A ...&#10;// example B ..." description="Insert test block" toReformat="false" toShortenFQNames="true">
+    <variable name="NAME" expression="" defaultValue="&quot;description&quot;" alwaysStopAt="true" />
+    <context />
+  </template>
+</templateSet>
