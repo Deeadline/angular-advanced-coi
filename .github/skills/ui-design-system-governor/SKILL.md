@@ -231,3 +231,33 @@ Prefer Material/shared component behavior.
 Do not recreate established control behavior with custom CSS.
 ---
 
+
+---
+
+## 9. Check Tailwind class budget
+
+Tailwind in feature HTML should primarily communicate layout.
+
+Good:
+
+```html
+<div class="grid gap-4 md:grid-cols-2">
+```
+
+Suspicious:
+
+```html
+<div class="flex rounded-xl border bg-white p-5 text-gray-700 shadow ...">
+```
+
+When classes become a description of the visual design instead of structure:
+
+```text
+move appearance to semantic component styles
+or reuse/create the appropriate shared UI primitive
+```
+
+Repeated class bundles should not be copied.
+
+---
+
