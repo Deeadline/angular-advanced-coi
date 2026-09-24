@@ -2915,3 +2915,136 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Completed: *Run lint to verify it works on existing app-shell files* (2/5)
 </details></tool-use>
+
+---
+
+_**User (2026-09-24 12:22:01Z)**_
+
+so it works or it doesnt?
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+It works — verified in the previous step. After fixing the node type from `Element_` to , both custom rules fired correctly on the demo files:
+
+```
+tmp-div-click-demo.html:1:6  error  Non-interactive <div> should not bind (click) directly — use <button> instead  local/no-div-click-binding
+tmp-catch-demo.ts:5:5        error  Do not just console.log() a caught error — handle or rethrow it              local/no-console-log-in-catch
+```
+
+Then the demo files were deleted and `npm run lint` passed clean. The plugin wiring in `eslint.config.js` and the rule files under `tools/eslint-local-rules` remain in place and active.
+
+---
+
+_**User (2026-09-24 12:24:57Z)**_
+
+add correct aliases matching architecture rules
+
+    "paths": {
+      "@features/*": ["./src/app/features/*/public-api.ts"],
+      "@shared/*": ["./src/app/shared/*/public-api.ts"],
+      "@core/*": ["./src/app/core/*/public-api.ts"],
+    },
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **tsconfig.json**</summary>
+
+@@ lines 15-15 @@
+
+```
+,
+    "paths": {
+      "@features/*": ["./src/app/features/*/public-api.ts"],
+      "@shared/*": ["./src/app/shared/*/public-api.ts"],
+      "@core/*": ["./src/app/core/*/public-api.ts"]
+    }
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npm run lint`
+
+Confirm the new tsconfig path aliases don't break the existing lint/boundaries setup.
+
+```bash
+npm run lint
+```
+
+**Result:**
+
+```
+
+> sages@0.0.0 lint
+> ng lint
+
+
+Linting "sages"...
+
+All files pass linting.
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="get_errors"><details>
+<summary>Tool use: **get_errors**</summary>
+
+Checked `tsconfig.json`, no problems found
+
+**Input:**
+
+- filePaths: `["c:\\Projects\\sages-coi-angular-adv-0926\\tsconfig.json"]`
+
+**Result:**
+
+```
+<errors path="c:\\Projects\\sages-coi-angular-adv-0926\\tsconfig.json">
+No errors found
+</errors>
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Added to `tsconfig.json`:
+
+```jsonc
+"paths": {
+  "@features/*": ["./src/app/features/*/public-api.ts"],
+  "@shared/*": ["./src/app/shared/*/public-api.ts"],
+  "@core/*": ["./src/app/core/*/public-api.ts"]
+}
+```
+
+No `baseUrl` added — path mapping resolves relative to the tsconfig location by default, and adding `baseUrl` would trigger a TS 
+
+:
+
+```jsonc
+"paths": {
+  "@features/*": ["./src/app/features/*/public-api.ts"],
+  "@shared/*": ["./src/app/shared/*/public-api.ts"],
+  "@core/*": ["./src/app/core/*/public-api.ts"]
+}
+```
+
+No `baseUrl` added — path mapping resolves relative to the tsconfig location by default, and adding `baseUrl` would trigger a TS deprecation warning in this TS version. `@features/*` matches the `public-api.ts`-per-feature convention already enforced by the `boundaries/dependencies` rule; verified `npm run lint` still passes clean.
+
+Note: `@shared/*`/`@core/*` targeting a `public-api.ts` per subfolder (`ui/`, `services/`, etc.) isn't yet enforced by the ESLint boundaries config — only the feature-level rule bans deep imports today. Nothing currently stops a relative import bypassing these aliases into shared/core internals. Let me know if you want that tightened too.
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 2 todos
+</details></tool-use>
