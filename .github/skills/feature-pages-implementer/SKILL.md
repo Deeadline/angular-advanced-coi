@@ -138,3 +138,22 @@ may be created directly when no meaningful Angular generator applies.
 Do not override CLI defaults unnecessarily.
 
 ---
+
+# 6. Implement the page shell first
+
+Create:
+
+- route,
+- routed page component,
+- top-level page layout,
+- approved immediate children.
+
+At this stage:
+
+- no final HTTP implementation,
+- no unnecessary feature store,
+- no speculative domain abstraction.
+
+The application should render the page as early as possible.
+
+--- 
