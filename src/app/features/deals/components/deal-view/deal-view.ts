@@ -76,11 +76,10 @@ import { MOCK_DEALS } from '../../data/deals-api';
       </mat-card-content>
     </mat-card>
   `,
-  // changeDetection: ChangeDetectionStrategy.OnPush 
+  // changeDetection: ChangeDetectionStrategy.OnPush
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DealView {
-  
   random() {
     this.deal = MOCK_DEALS[Math.floor(Math.random() * MOCK_DEALS.length) % MOCK_DEALS.length];
   }
@@ -88,7 +87,12 @@ export class DealView {
   cdr = inject(ChangeDetectorRef);
 
   ngOnInit() {
-    setInterval(() => this.random(), 500);
+    setInterval(() => {
+      this.random();
+
+      this.cdr.detectChanges(); // sync - V - check me & children
+      this.cdr.markForCheck(); // asnyc - ^ - recheck my ancestors
+    }, 500);
   }
 
   // cdr.detechChanges()
