@@ -30,3 +30,15 @@ https://developer.apple.com/design/human-interface-guidelines
 
 # Vertical spacing rythm
 https://www.typographymaster.com/tools/vertical-rhythm
+
+
+# CSS Tokens are system of formulas
+```html
+<div class="grid gap-5 p-5 m-5"></div>    
+```
+
+```css
+:root{
+    margin-bottom: calc(var(--spacing) * 5) /* 1.25rem = 20px */;
+}
+```
