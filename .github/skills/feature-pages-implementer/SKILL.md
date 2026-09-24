@@ -206,3 +206,76 @@ Do not build a fake backend unless the feature actually requires one.
 The goal is UI validation, not infrastructure simulation.
 
 ---
+
+# 9. Implement the happy-path UI
+
+Build the visible screen using mock ViewModels.
+
+Priorities:
+
+1. correct information hierarchy,
+2. existing application components,
+3. Angular Material where already appropriate,
+4. simple semantic HTML,
+5. approved feature-local components,
+6. only then new shared abstractions.
+
+Do not create a custom component where an existing shared or Material component already provides the intended responsibility.
+
+---
+
+# 10. Keep templates declarative and flat
+
+Use modern Angular template syntax according to repository Angular instructions.
+
+Prefer direct declarative composition.
+
+Avoid creating deep component trees without distinct responsibilities.
+
+A component boundary must represent a meaningful reason such as:
+
+- responsibility,
+- reuse,
+- interaction,
+- rate of change,
+- state boundary,
+- edit/view mode,
+- layout primitive.
+
+Do not extract components merely to shorten HTML.
+
+---
+
+# 11. Prefer composition over configuration flags
+
+When a wrapper owns layout but callers own content, prefer content projection.
+
+Conceptually prefer:
+
+```text
+<app-panel>
+  projected header
+  projected content
+  projected actions
+</app-panel>
+```
+
+instead of configuring every content fragment through inputs.
+
+Use optional/default `select` slots when appropriate.
+
+---
+
+
+# 12. Use ng-template when the wrapper owns rendering context
+
+Prefer `ng-template` when:
+
+- the wrapper controls iteration,
+- the wrapper controls conditional rendering,
+- projected content needs contextual values,
+- caller supplies rendering while child owns lifecycle/logic.
+
+Do not use `ng-template` merely to avoid creating a component.
+
+---
