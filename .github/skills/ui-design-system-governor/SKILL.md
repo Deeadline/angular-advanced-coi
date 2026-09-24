@@ -174,3 +174,22 @@ specific component
 If ownership is unclear, do not add spacing until the responsibility is clear.
 
 ---
+
+## 6. Apply semantic surfaces
+
+Use existing semantic tokens/components for:
+
+```text
+surface
+border
+elevation
+radius
+foreground
+```
+
+Do not reconstruct a panel/card from raw utilities if a shared surface already exists.
+
+If this is the second occurrence of the same surface pattern, consider promoting it to a reusable primitive.
+
+---
+
