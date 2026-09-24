@@ -303,4 +303,21 @@ Is this full page/container load, or small widget data update - who owns this st
 ---
 
 
+# 14. Implement interactions locally first
+
+Implement UI behavior at the lowest sensible owner.
+
+Examples:
+
+- expand/collapse,
+- selected tab,
+- open/closed state,
+- local filter text,
+- purely visual mode.
+
+Do not put local presentation state into feature-global state without a reason.
+
+Use state/services when multiple responsibilities actually need coordination.
+
+---
 
