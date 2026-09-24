@@ -1,0 +1,24 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { DealsPage } from './deals-page';
+
+describe('DealsPage', () => {
+  let component: DealsPage;
+  let fixture: ComponentFixture<DealsPage>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [DealsPage],
+      providers: [provideRouter([])],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(DealsPage);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
