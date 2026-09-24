@@ -261,3 +261,54 @@ Repeated class bundles should not be copied.
 
 ---
 
+## 10. Missing-value decision
+
+If the design requires something that does not exist, classify it.
+
+### One component only
+
+Create a local component token with a sensible default.
+
+### Multiple usages in one component family
+
+Create a component-family token.
+
+### Cross-component semantic concept
+
+Add a design-system semantic token.
+
+### New raw palette/scale need
+
+Change foundation only if there is a demonstrated semantic requirement.
+
+Never introduce a foundation value merely because one screen asked for a slightly different shade or distance.
+
+---
+
+## 11. Material customization
+
+For Angular Material first check supported API.
+
+Then use:
+
+```text
+mat.theme-overrides
+```
+
+for system/contextual semantic changes,
+
+or:
+
+```text
+mat.<component>-overrides
+```
+
+for component-level customization.
+
+Do not target Material private DOM/classes.
+
+Do not use `::ng-deep`.
+
+
+---
+
