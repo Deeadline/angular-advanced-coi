@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -6,6 +6,10 @@ import { RouterOutlet } from '@angular/router';
   selector: 'app-root',
   styles: [],
   templateUrl: './app.html',
+  
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class App {}
+export class App {
+  
+}
 

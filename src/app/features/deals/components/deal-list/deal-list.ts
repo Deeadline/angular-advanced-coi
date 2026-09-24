@@ -1,17 +1,18 @@
 import { Component, input, output } from '@angular/core';
+import { MatNavList } from '@angular/material/list';
 import { Deal } from '../../models/deal.model';
 import { DealListItem } from '../deal-list-item/deal-list-item';
 
 @Component({
-  imports: [DealListItem],
+  imports: [MatNavList, DealListItem],
   selector: 'app-deal-list',
   styles: ``,
   template: `
-    <div class="flex flex-col gap-1">
+    <mat-nav-list>
       @for (deal of deals(); track deal.id) {
         <app-deal-list-item [deal]="deal" [selected]="deal.id === selectedId()" (dealSelected)="dealSelected.emit($event)" />
       }
-    </div>
+    </mat-nav-list>
   `,
 })
 export class DealList {
@@ -19,4 +20,5 @@ export class DealList {
   readonly selectedId = input<string>();
   readonly dealSelected = output<string>();
 }
+
 

@@ -1,14 +1,33 @@
-import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatFormField, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { DealsApi } from '../../data/deals-api';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
 
 @Component({
-  imports: [DealList, DealView],
+  imports: [
+    DealList,
+    DealView,
+    MatButton,
+    MatFormField,
+    MatPrefix,
+    MatInput,
+    MatIcon,
+    MatProgressSpinner,
+    MatCard,
+    MatCardContent,
+  ],
   selector: 'app-deals-page',
   styles: ``,
   templateUrl: './deals-page.html',
+  
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DealsPage {
   private readonly dealsApi = inject(DealsApi);
