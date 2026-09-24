@@ -102,5 +102,51 @@ local documented override
 
 Do not solve unrelated categories with one oversized class/variant.
 
+---
+
+## 3. Search existing solutions
+
+For each requirement check in this order:
+
+```text
+native HTML
+Angular Material
+shared/ui
+layout primitives
+semantic utilities
+semantic tokens
+existing feature pattern
+```
+
+If an existing solution fits, reuse it.
+
+Do not create a visually similar alternative.
 
 ---
+
+## 4. Design the layout without decoration
+
+First make the screen structurally correct using only:
+
+```text
+Grid
+Flexbox
+gap
+intrinsic sizing
+container/page width
+minimal responsive rules
+```
+
+Ignore color, shadows and decoration initially.
+
+Validate:
+
+```text
+content flow
+alignment
+wrapping
+narrow viewport
+wide viewport
+long labels/content
+empty areas
+```
