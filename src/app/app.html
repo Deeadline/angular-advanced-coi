@@ -1,3 +1,19 @@
-<div>{{title}}</div>
+<!-- Signal.__whoIsWatchingNow = this -->
+
+<!-- <div>{{title.set(v)}}</div>
+<div>{{v = title.get()}}</div> -->
+
+<div>{{ title() }}</div>   <!-- signal.observersSet.add(Signal.__whoIsWatchingNow) -->
+
+
+<!-- 
+ @if( wlacznik() == true ){    // track me - false
+    {{ tajnySyngal() }}        // untracked!
+ }
+-->
 
 <router-outlet />
+
+<!-- Signal.__whoIsWatchingNow = null -->
+
+<!-- remove me from all unused signals  -->

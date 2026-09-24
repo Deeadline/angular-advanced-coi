@@ -78,14 +78,14 @@ import { App } from '../../../../app';
       </mat-card-content>
     </mat-card>
   `,
-  // changeDetection: ChangeDetectionStrategy.OnPush
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DealView {
   random() {
     this.deal = MOCK_DEALS[Math.floor(Math.random() * MOCK_DEALS.length) % MOCK_DEALS.length];
 
-    this.app.title = this.deal.title;
+    this.app.title.set(this.deal.title); // title.observersSet.forEach( o => o.markDirty() )
   }
 
   cdr = inject(ChangeDetectorRef);
@@ -94,7 +94,6 @@ export class DealView {
 
   ngOnInit() {
     setInterval(() => {
-      
       this.random(); // ExpressionHasBeenChangedAfterHasBeenChecked
 
       // this.cdr.detectChanges(); // sync - V - check me & children
