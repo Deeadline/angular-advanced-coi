@@ -328,3 +328,21 @@ before adding `dark:` rules to individual elements.
 Per-element light/dark branching requires a concrete reason.
 
 ---
+
+## 13. Responsive behavior - grid/flex container + minmax/auto-fit
+
+Attempt in order:
+
+```text
+intrinsic layout
+→ wrapping
+→ minmax/auto-fit
+→ container behavior
+→ viewport breakpoint
+```
+
+Do not add several breakpoints up front.
+
+Add the first breakpoint only when an actual content/layout constraint requires one.
+
+---
