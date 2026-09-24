@@ -9,6 +9,8 @@ argument-hint: '<feature/page/component or visual requirement>'
 
 # UI Design System Governor
 
+> Also invoked by [`feature-pages-implementer`](../feature-pages-implementer/SKILL.md) at its step 9 (happy-path UI) and step 17 (visual/styling/Material work) — this skill is the single source of truth for those concerns; the implementer skill does not duplicate them.
+
 ## Role
 
 Act as the project's UI architecture and design-system governor.

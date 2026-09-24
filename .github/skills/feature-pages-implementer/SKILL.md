@@ -50,7 +50,8 @@ Always read:
 
 - Angular code instructions,
 - repository architecture rules,
-- supplied planning-session document.
+- supplied planning-session document,
+- [`ui-design-system-governor`](../ui-design-system-governor/SKILL.md) — required for step 9 (happy-path UI) and step 17 (visual/styling/Material work); it is the single source of truth for CSS, tokens and Material customization, not duplicated here.
 
 Inspect the target feature and related shared components.
 
@@ -211,6 +212,8 @@ The goal is UI validation, not infrastructure simulation.
 
 Build the visible screen using mock ViewModels.
 
+Before/while styling this screen, read and apply [`ui-design-system-governor`](../ui-design-system-governor/SKILL.md) in full (see step 17) — it owns layout, spacing, tokens and Material decisions, not this skill.
+
 Priorities:
 
 1. correct information hierarchy,
@@ -368,48 +371,14 @@ When mutually exclusive visual modes exist, prefer one semantic variant.
 ---
 
 
-# 17. CSS ownership
+# 17. Visual, styling & Material work — hand off to the design system governor
 
-Styles belong to the component that owns the visual responsibility.
+CSS ownership, parent/child style overrides, tokens, and Angular Material customization are **not** specified in this skill — they are owned entirely by [`ui-design-system-governor`](../ui-design-system-governor/SKILL.md).
 
-A parent should not reach into private child implementation details.
+Before writing or changing any styles, layout, Material theming, or shared UI primitive:
 
-Never use `::ng-deep` as a normal styling mechanism.
+1. Read `ui-design-system-governor`'s `SKILL.md` in full.
+2. Apply its procedure end to end (layout → spacing → semantic surfaces → typography → interaction states → Tailwind budget → Material customization → tokens → accessibility → design-system diff review).
+3. Governor owns *how it looks*; this skill still owns *where it lives* (routing, state ownership, slice order). A styling decision must never silently change the accepted architecture plan.
 
----
-
-# 18. Parent-to-child styling overrides
-
-If a reusable child intentionally permits a parent to customize part of its appearance, expose an explicit CSS custom property/design token with a default value.
-
-Conceptually:
-
-```text
-child owns:
---component-surface: <default>;
-
-parent may override:
---component-surface: <context-specific-value>;
-```
-
-Treat this similarly to dependency injection for styling:
-
-- child defines the contract,
-- parent supplies an override,
-- implementation details remain encapsulated.
-
-Do not expose arbitrary internal selectors.
-
----
-
-# 19. Angular Material styling
-
-When using Angular Material:
-
-- first use supported component options,
-- then use supported Material theming/design tokens,
-- follow the repository's Material theme architecture.
-
-Do not override Material internals with `::ng-deep`.
-
-Do not duplicate a Material capability with custom CSS if a supported semantic option exists.
+If governor's procedure conflicts with something explicit in the accepted plan, stop and ask rather than resolving it silently.
