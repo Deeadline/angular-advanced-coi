@@ -150,3 +150,27 @@ wide viewport
 long labels/content
 empty areas
 ```
+
+## 5. Apply spacing rhythm
+
+All structural spacing must use the established spacing scale.
+
+Prefer parent `gap`.
+
+For every margin/padding ask:
+
+```text
+Who owns this space?
+```
+
+Expected answer:
+
+```text
+parent layout
+surface/container
+specific component
+```
+
+If ownership is unclear, do not add spacing until the responsibility is clear.
+
+---
