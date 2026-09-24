@@ -1,0 +1,70 @@
+{
+	// Place your sages-coi-angular-adv-0926 workspace snippets here. Each snippet is defined under a snippet name and has a scope, prefix, body and 
+	// description. Add comma separated ids of the languages where the snippet is applicable in the scope field. If scope 
+	// is left empty or omitted, the snippet gets applied to all languages. The prefix is what is 
+	// used to trigger the snippet and the body will be expanded and inserted. Possible variables are: 
+	// $1, $2 for tab stops, $0 for the final cursor position, and ${1:label}, ${2:another} for placeholders. 
+	// Placeholders with the same ids are connected.
+	// Example:
+	// "Print to console": {
+	// 	"scope": "javascript,typescript",
+	// 	"prefix": "log",
+	// 	"body": [
+	// 		"console.log('$1');",
+	// 		"$2"
+	// 	],
+	// 	"description": "Log output to console"
+	// }
+	//
+	// You can also restrict snippets to specific files using include/exclude patterns:
+	"Test snippet": {
+		"scope": "javascript,typescript",
+		"prefix": "xtest",
+		"body": [
+			"/** ",
+			"* HELP: for more info @see http://gooole.com",
+			"* FIXME: REplace this with proper jsdoc",
+			"*/",
+			"test('$1', () => {\n\t$0\n});",
+			"",
+			"// Uncomment or remove: ",
+			"// variant A ...",
+			"// example B ...",
+		],
+		"include": ["**/*.ts", "**/*.test.ts", "*.spec.ts"],
+		"exclude": ["**/temp/*.ts"],
+		"description": "Insert test block"
+	},
+	"Angular Material card": {
+		"scope": "html",
+		"prefix": "matcard",
+		"body": [
+			"<mat-card>",
+			"  <!-- Optional header slot: avatar, title, and subtitle -->",
+			"  <mat-card-header>",
+			"    <!-- <div mat-card-avatar class=\"example-header-image\"></div> -->",
+			"    <mat-card-title>${1:Card title}</mat-card-title>",
+			"    <!-- <mat-card-subtitle>Optional subtitle</mat-card-subtitle> -->",
+			"  </mat-card-header>",
+			"",
+			"  <!-- Optional image slot -->",
+			"  <!-- <img mat-card-image src=\"${2:image-url}\" alt=\"${1:Card title}\"> -->",
+			"",
+			"  <!-- Main content slot -->",
+			"  <mat-card-content>",
+			"    <p>${3:Card content}</p>",
+			"  </mat-card-content>",
+			"",
+			"  <!-- Optional actions slot -->",
+			"  <mat-card-actions align=\"end\">",
+			"    <button mat-button type=\"button\">${4:Cancel}</button>",
+			"    <button mat-raised-button color=\"primary\" type=\"button\">${5:Save}</button>",
+			"  </mat-card-actions>",
+			"",
+			"  <!-- Optional footer slot -->",
+			"  <!-- <mat-card-footer>Footer content</mat-card-footer> -->",
+			"</mat-card>$0"
+		],
+		"description": "Insert an Angular Material card with optional slots"
+	}
+}

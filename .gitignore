@@ -1,5 +1,7 @@
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
+
+
 # Compiled output
 /dist
 /tmp
@@ -28,6 +30,9 @@ yarn-error.log
 !.vscode/extensions.json
 !.vscode/mcp.json
 .history/*
+
+# Team snippets
+!.vscode/angular-code-snippets.code-snippets
 
 # Miscellaneous
 /.angular/cache
