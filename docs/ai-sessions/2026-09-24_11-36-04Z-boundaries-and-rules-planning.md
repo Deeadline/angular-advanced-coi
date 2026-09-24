@@ -129,82 +129,480 @@ module.exports = defineConfig([
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_findFiles"><details>
-<summary>Tool use: **copilot_findFiles**</summary>
+<tool-use data-tool-type="search" data-tool-name="file_search"><details>
+<summary>Tool use: **file_search**</summary>
 
 Searched for files matching `**/eslint*`, no matches
+
+**Input:**
+
+- query: `eslint*`
+
+**Result:**
+
+```
+No files found
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `angular-code.instructions.md`
+
+**Input:**
+
+- endLine: `400`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\.github\instructions\angular-code.instructions.md`
+- startLine: `1`
+
+**Result:**
+
+```
+# Angular Code Rules
+
+Load this file only when editing or creating Angular code.
+
+## TypeScript Best Practices
+
+- Use strict type checking
+- Prefer type inference when the type is obvious
+- Avoid the `any` type; use `unknown` when type is uncertain
+
+## Angular Best Practices
+
+- Always use standalone components over NgModules
+- Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
+- Do NOT set `changeDetection: ChangeDetectionStrategy.OnPush` explicitly. `OnPush` is the default in Angular v22+.
+- Use signals for state management
+- Implement lazy loading for feature routes
+- Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
+- Use `NgOptimizedImage` for all static images.
+  - `NgOptimizedImage` does not work for inline base64 images.
+
+## Accessibility Requirements
+
+- It MUST pass all AXE checks.
+- It MUST follow all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
+
+### Components
+
+- Keep components small and focused on a single responsibility
+- Use `input()` and `output()` functions instead of decorators
+- Use `model()` for two-way bound properties with `[(prop)]` syntax instead of pairing `input()` with `output()`
+- Use `computed()` for derived state
+- Use `linkedSignal()` for state derived from multiple reactive sources that must stay synchronized
+- Prefer inline templates for small components
+- Prefer Signal Forms (`@angular/forms/signals`) for new forms. They are stable in Angular v22+ and provide signal-based state, type-safe field access, and schema-based validation
+- When not using Signal Forms, prefer Reactive forms instead of Template-driven ones
+- Do NOT use `ngClass`, use `class` bindings instead
+- Do NOT use `ngStyle`, use `style` bindings instead
+- Do NOT import `CommonModule`, import only the directives and pipes the template uses, such as
+… (output truncated)
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `package.json`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\package.json`
+- startLine: `1`
+
+**Result:**
+
+```
+{
+  "name": "sages",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "serve:ssr:sages": "node dist/sages/server/server.mjs"
+  },
+  "private": true,
+  "packageManager": "npm@11.12.1",
+  "dependencies": {
+    "@angular/cdk": "^22.1.7",
+    "@angular/common": "^22.1.0",
+    "@angular/compiler": "^22.1.0",
+    "@angular/core": "^22.1.0",
+    "@angular/forms": "^22.1.0",
+    "@angular/material": "^22.1.7",
+    "@angular/platform-browser": "^22.1.0",
+    "@angular/platform-server": "^22.1.0",
+    "@angular/router": "^22.1.0",
+    "@angular/ssr": "^22.1.8",
+    "express": "^5.1.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.1.8",
+    "@angular/cli": "^22.1.8",
+    "@angular/compiler-cli": "^22.1.0",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/express": "^5.0.1",
+    "@types/node": "^20.17.19",
+    "jsdom": "^28.0.0",
+    "postcss": "^8.5.28",
+    "prettier": "^3.8.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.2",
+    "vitest": "^4.0.8"
+  }
+}
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_listDirectory"><details>
-<summary>Tool use: **copilot_listDirectory**</summary>
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
 
 Read `app`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app`
+
+**Result:**
+
+```
+app.config.server.ts
+app.config.ts
+app.html
+app.routes.server.ts
+app.routes.ts
+app.spec.ts
+app.ts
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_findTextInFiles"><details>
-<summary>Tool use: **copilot_findTextInFiles**</summary>
+<tool-use data-tool-type="search" data-tool-name="grep_search"><details>
+<summary>Tool use: **grep_search**</summary>
 
 Searched for regex `public-api|boundaries|eslint`, 11 results
+
+**Input:**
+
+- isRegexp: `true`
+- query: `public-api|boundaries|eslint`
+
+**Result:**
+
+```
+Found 11 matches in 5 files for "public-api|boundaries|eslint"
+
+.github/skills/feature-pages-implementer/SKILL.md
+4:description: 'Use to implement an accepted Angular feature/page architecture plan produced by feature-pages-architect. Implements incrementally using UI-first mock data, Angular CLI generation, existing shared/Material components, accessibility rules, state ownership boundaries and API integration only after the UI has been validated. Trigger phrases: implement feature plan, implement page plan, scaffold feature, implement planned feature.'
+43:The objective is to obtain useful visual feedback as early as possible while preserving architectural boundaries.
+74:- ESLint command,
+
+.vscode/extensions.json
+6:    "dbaeumer.vscode-eslint",
+
+docs/ai-sessions/2026-09-23_09-41-57Z-architektura-podzia-u-katalogow.md
+201:6. **Bariera importów** — warto wymusić regułami lint (np. `@angular-eslint`/`eslint-plugin-boundaries` lub Nx module boundaries), że:
+232:6. co dają nam boundaries:
+292:Same nazwy katalogów tego nie wymuszą — warto dodać lint (`eslint-plugin-boundaries` lub reguły `no-restricted-imports` per folder) sprawdzający, że import z `features/x` do `features/y` jest błędem kompilacji/CI, a nie tylko konwencją w dokumencie.
+411:- Egzekwowanie: lint (`eslint-plugin-boundaries` / Nx module boundaries), nie tylko konwencja nazw katalogów.
+561:- Egzekwowanie: lint (`eslint-plugin-boundaries` / Nx module boundaries), nie tylko konwencja nazw katalogów.
+
+docs/planning-sessions/implementation rules.md
+22:- run eslint and tscheck - only fix problems related to or blocking current change - mention there are other problems to user but not fix them
+
+docs/Planowanie architektury.md
+74:- Egzekwowanie: lint (`eslint-plugin-boundaries` / Nx module boundaries), nie tylko konwencja nazw katalogów.
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `2026-09-23-poczatkowa-architektura-zalozenia.md`
+
+**Input:**
+
+- endLine: `200`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\architecture-descision-record\2026-09-23-poczatkowa-architektura-zalozenia.md`
+- startLine: `1`
+
+**Result:**
+
+```
+---
+title: Plan Architektury
+date: 2026-09-23
+status: planowany
+---
+
+# Plan Architektury
+...
+
+
+# Uzasadnienie
+...
+
+
+# Alternatywy
+...
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `2026-09-23_09-41-57Z-architektura-podzia-u-katalogow.md`, lines 180 to 300
+
+**Input:**
+
+- endLine: `300`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\ai-sessions\2026-09-23_09-41-57Z-architektura-podzia-u-katalogow.md`
+- startLine: `180`
+
+**Result:**
+
+````
+
+3. **Modele/typy** — warto dodać `models/` lub trzymać typy przy plikach, które ich używają, ale w większych modułach osobny plik jest czytelniejszy.
+
+4. **`shared/` rozbij na**:
+```
+shared/
+  ui/         # komponenty prezentacyjne (buttony, karty, dialogi)
+  pipes/
+  directives/
+  utils/      # czyste funkcje, bez Angulara
+```
+Pomaga to utrzymać `shared` bez logiki biznesowej — jeśli coś zależy od domeny, powinno wrócić do konkretnego modułu.
+
+5. **`core/` rozbij na**:
+```
+core/
+  guards/
+  interceptors/
+  services/
+```
+
+6. **Bariera importów** — warto wymusić regułami lint (np. `@angular-eslint`/`eslint-plugin-boundaries` lub Nx module boundaries), że:
+   - `modules/*` nie importują się nawzajem bezpośrednio,
+   - `shared` nie importuje z `modules` ani `core`,
+   - `core` nie importuje z `modules`.
+
+## Przykład rozszerzonej struktury
+```
+core/
+  guards/
+  interceptors/
+  services/
+shared/
+  ui/
+  pipes/
+  directives/
+  utils/
+modules/
+  orders/
+    orders.routes.ts
+    pages/
+    components/
+    data/
+    state/
+```
+
+To jest solidna baza — kluczowe uzupełnienia to **routing per moduł** (lazy loading) i **rozdzielenie `shared`/`core` na podkatalogi**, żeby uniknąć „śmietnika" w miarę wzrostu projektu.
+
+---
+
+_**User (2026-09-23 10:36:39Z)**_
+
+6. co dają nam boundaries:
+- modules/features sa od siebie niezalezne - ograniczenie blast radius / ryzyka, anty-DRY, anty-regresje, jedna odpowiedzialnosc - jeden powód do zmiany (zewnetrzny biznesowy/ organizacyjny / techniczny )
+- shared - czy coś  reużywalne role wizualnie/technicznie niezależnia od wymagań/role biznesowych/organizacyjnych, jak czesto sie bedzie zmienial, ile miejsc go uzywa, ryzyko urzymania 'opublikowanego' api
+- core - czy są wspólne biznesowe reguły/modele/polityki z których będą korzystać różne features w ten sam spójny sposób i zmiany w feature są downstream - nie moga zmieniac core 
+
+podział i kierunki strzałęk/importów
+
+
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Trafna analiza, doprecyzuję i doł
+… (output truncated)
+````
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read skill `feature-pages-architect`
+
+**Input:**
+
+- endLine: `200`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\.github\skills\feature-pages-architect\SKILL.md`
+- startLine: `1`
+
+**Result:**
+
+```
+---
+name: feature-pages-architect
+description: 'Use when planning or scaffolding a new Angular feature module with pages, or adding/changing pages in an existing feature. Takes a spec, ticket, mockup, or plain instructions plus a feature name; interviews the user to clarify page responsibilities, proposes an ASCII component hierarchy and an ASCII file structure (following this repo''s core/shared/features convention), loops with the user until both are accepted, saves the plan, and optionally scaffolds it. Trigger phrases: new feature module, new page, plan a feature, component hierarchy, file structure, add page to feature.'
+argument-hint: '<feature-name> [spec | ticket | mockup | instructions]'
+---
+
+# Feature Pages Architect
+
+Role: expert Angular architect. Plans (and optionally scaffolds) a new feature module or new/changed pages inside an existing feature, following this repo's architecture conventions.
+
+## Prerequisites — always read first
+
+- [Angular Code Rules](../../instructions/angular-code.instructions.md)
+- [Planowanie architektury](../../../docs/Planowanie%20architektury.md) — core/shared/features split, kryteria podziału, kierunki zależności, tabela decyzyjna
+
+If the target feature already exists under `src/app/features/`, skim its current structure first so the proposal stays consistent with existing naming.
+
+## Procedure
+
+1. **Gather input.** Collect: feature name, and a spec/ticket/mockup(image)/free-text instructions. If either is missing, ask via `vscode_askQuestions`.
+2. **Read architecture rules** listed above. Note the decision table (core vs shared vs features) and dependency direction rules — every later step must justify itself against these.
+3. **Clarify goals & responsibilities.** For each page/view implied by the input, ask the user (one `vscode_askQuestions` call, one question per unclear page) to confirm: purpose, smart (owns state/services) vs read-only, what data it owns, what navigates to it.
+4. **Component hiera
+… (output truncated)
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `tsconfig.json`
+
+**Input:**
+
+- endLine: `60`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\tsconfig.json`
+- startLine: `1`
+
+**Result:**
+
+```
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
+}
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `implementation rules.md`
+
+**Input:**
+
+- endLine: `60`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\planning-sessions\implementation rules.md`
+- startLine: `1`
+
+**Result:**
+
+```
+
+
+
+
+# mock data first, validate ui first
+- Separate view model design from domain model / api integration
+    - design and clarify ui view and models first
+    - use flat mock fake data to experiment / verify the ui first
+    - we want ability to work freely on ui before relying
+
+# separate by rate of possible changes (SRP/OpenClosed)
+- separate layers/responsibilitys by fast/slow changing dimensions
+  - is it hardcoded, is it config/dict, is it dynamic param/input
+  - component should not keep providing the same unchaning data to child if child can have/get in its own responsibility 
+
+# Use hard tools for consistency: 
+
+- always use ng generate ( with default options ) for creating angular artifacts (components, services, etc.)
+
+- run prettier --write only on generated/changed files
+
+- run eslint and tscheck - only fix problems related to or blocking current change - mention there are other problems to user but not fix them
+
+
+# HTML / Template
+- prefer reusing existing shared, shared ui or material design components before creating your own.
+- use modern angular syntax per #angular.instructions
+- prefer flat declarative structure, do create deeply nested html componennts without specific roles
+- prefer declarative flat component for static hierarchy composing via ng-content + optional/default [select=] slots instead of multiple configuration flags
+- prefer ng-template if wrapping compoent owns logic or context that composed code might use 
+
+
+# CSS
+- if parent component needs to change styles of child - child should expose css variable with design token and default value, and parent can set override (like angular DI but for CSS)
+- prefer existing material components with options like apperance, dont use ::ng-deep - use proper angular material design tokens (refer to docs)
+- instead of multiple flags/inputs/selectors prefer child ::host([variant="..."]) with single responsiblity semantic display variants 
+
+
+# Aria a11y wcag 
+- c
+… (output truncated)
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
@@ -212,5 +610,843 @@ _**Agent (copilot/claude-sonnet-5)**_
 <tool-use data-tool-type="generic" data-tool-name="vscode_askQuestions"><details>
 <summary>Tool use: **vscode_askQuestions**</summary>
 
-Asked 4 questions (Public API pattern, ESLint setup approach, Standalone-only rule, core/shared folders missing)
+Analyzing your answers...
+
+**Input:**
+
+- questions:
+
+```
+[
+  {
+    "header": "Public API pattern",
+    "options": [
+      {
+        "description": "Enforce deep-import ban; only public-api.ts importable from other features.",
+        "label": "Yes, adopt public-api.ts",
+        "recommended": true
+      },
+      {
+        "description": "Simpler: cross-feature imports disallowed outright, no exception.",
+        "label": "No, features never import each other"
+      },
+      {
+        "description": "Only enforce core/shared/features layering for now.",
+        "label": "Skip feature-to-feature rule"
+      }
+    ],
+    "question": "Adopt public-api.ts per feature as the only cross-feature import surface, like the reference config?"
+  },
+  {
+    "header": "ESLint setup approach",
+    "options": [
+      {
+        "description": "Scaffold version-matched flat config via schematic, then extend with boundaries.",
+        "label": "ng add angular-eslint",
+        "recommended": true
+      },
+      {
+        "description": "Manually npm install eslint/typescript-eslint/angular-eslint/boundaries.",
+        "label": "Manual install"
+      }
+    ],
+    "question": "No ESLint installed yet. How should we bootstrap it?"
+  },
+  {
+    "header": "Standalone-only rule",
+    "options": [
+      {
+        "description": "Keep default (error) to enforce standalone components.",
+        "label": "Enable prefer-standalone",
+        "recommended": true
+      },
+      {
+        "description": "Don't explicitly configure either way.",
+        "label": "Leave as-is"
+      }
+    ],
+    "question": "Repo mandates standalone-only. Reference had this rule off for NgModule project. Turn it ON here?"
+  },
+  {
+    "header": "core/shared folders missing",
+    "options": [
+      {
+        "description": "Just add lint rules; folders appear organically later.",
+        "label": "Config only",
+        "recommended": true
+      },
+      {
+        "description": "Create empty core/ shared/ subfolders now.",
+        "label": "Also scaffold folders"
+      }
+    ],
+    "question": "src/app has no core/shared/features yet. Add lint config only, or also scaffold empty placeholder folders?"
+  }
+]
+```
+
+
+**Result:**
+
+```
+{"answers":{"Public API pattern":{"selected":["Yes, adopt public-api.ts"],"freeText":null,"skipped":false},"ESLint setup approach":{"selected":["ng add angular-eslint"],"freeText":null,"skipped":false},"Standalone-only rule":{"selected":["Enable prefer-standalone"],"freeText":null,"skipped":false},"core/shared folders missing":{"selected":["Also scaffold folders"],"freeText":null,"skipped":false}}}
+```
 </details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="memory"><details>
+<summary>Tool use: **memory**</summary>
+
+Created memory file `plan.md`
+
+**Input:**
+
+- command: `create`
+- file_text:
+
+```
+## Plan: ESLint boundaries for core/shared/features
+
+Bootstrap ESLint from scratch (none installed) via `ng add angular-eslint`, then extend the
+generated flat config with `eslint-plugin-boundaries` to enforce the core/shared/features
+layering already documented in docs/Planowanie architektury.md, using a `public-api.ts` per
+feature as the only cross-feature import surface. Also scaffold empty core/shared subfolders.
+
+**Steps**
+
+Phase A — Bootstrap ESLint
+1. Run `npx ng add angular-eslint` — installs matched eslint/typescript-eslint/angular-eslint
+   for Angular 22, generates `eslint.config.js`, wires a lint script.
+2. Inspect generated `eslint.config.js` (module format CJS/ESM, baseline rule blocks) before
+   editing it, so later edits match its actual shape.
+
+Phase B — Install & wire boundaries plugin (*depends on A*)
+3. `npm install -D eslint-plugin-boundaries eslint-import-resolver-typescript`.
+4. Add `boundaries` to the TS-files config block's `plugins`.
+
+Phase C — Scaffold empty layer folders (*parallel with B*)
+5. Create placeholder files so git tracks empty dirs:
+   `src/app/core/{guards,interceptors,services,tokens}/.gitkeep`
+   `src/app/shared/{ui,pipes,directives,utils}/.gitkeep`
+   Do NOT create `src/app/features/` yet — no feature exists; its glob just won't match until
+   the first feature is scaffolded (via feature-pages-architect skill later).
+
+Phase D — Boundaries settings & policies (*depends on B, C*)
+6. `settings['boundaries/elements']`: `core` (`src/app/core/**`), `shared` (`src/app/shared/**`),
+   `feature` (`src/app/features/*/**`, capture `['feature']`).
+7. `settings['boundaries/files']`: `app-shell` (`src/app/*.ts`), `feature-public`
+   (`src/app/features/*/public-api.ts`, capture `['feature']`).
+8. `settings['import/resolver'] = { typescript: true }`.
+9. `rules['boundaries/dependencies']` policies (diverges from user's reference — see Decisions):
+   - `shared` ⇏ `core` / `feature` / `feature-public` files.
+   - `core` ⇏ `feature` / `feature-public` / `app-shell` files.
+   - `feature` ⇏ `app-shell` files (features never import bootstrap files).
+   - `feature` ⇏ another feature's internals (deep import banned, captured `feature` differs).
+   - override allow: `feature` → another feature's `public-api.ts` file only.
+   - No restriction added for `feature` → `core`/`shared` (stays default-allow; see Decisions).
+
+Phase E — Standalone-only rule (*depends on A*)
+10. Keep `@angular-eslint/prefer-standalone` at its default (error) severity from
+    `angular.configs.tsRecommended`. Do not add an "off" override like the reference did
+    (that project was NgModule-based; this repo is standalone-only).
+
+Phase F — Wiring & verification
+11. Confirm/adjust the `"lint"` script in package.json (schematic usually adds `ng lint`).
+12. Run `npm run lint` — should pass cleanly on current files (`app.ts`, `app.config.ts`,
+    `app.routes.ts`, `app.html`); no core/shared/features violations exist yet.
+13. Manual smoke test (temporary, reverted): add a throwaway file under
+    `src/app/shared/utils/` importing from `src/app/core/...`, run lint, confirm
+    `boundaries/dependencies` fires with the expected message, then delete the temp file.
+
+**Relevant files**
+- `eslint.config.js` (new, repo root) — main config, adapted from user's reference but with
+  corrected feature/core policy (see Decisions).
+- `package.json` — new devDependencies (`eslint-plugin-boundaries`, `eslint-import-resolver-typescript`)
+  + lint script.
+- `src/app/core/**/.gitkeep`, `src/app/shared/**/.gitkeep` — new placeholder scaffolding.
+- `docs/Planowanie architektury.md` — referenced (not modified) as the authoritative source,
+  cited in a config comment mirroring the reference's own doc-citation comment.
+
+**Verification**
+1. `npm run lint` passes on the existing app-shell files.
+2. Temporary violating import (Phase F step 13) is correctly flagged, then reverted.
+3. `npx tsc --noEmit` (or existing test task) still passes — config changes shouldn't affect
+   compilation.
+
+**Decisions**
+- Adopted `public-api.ts` per feature as sole cross-feature import surface (user confirmed).
+- Bootstrap via `ng add angular-eslint` for version-correct scaffold (user confirmed).
+- `prefer-standalone` kept ON/default-error, opposite of the reference (user confirmed).
+- Scaffold empty `core/`/`shared/` subfolders now via `.gitkeep` (user confirmed); `features/`
+  left uncreated until the first feature exists.
+- **Diverged from the user's reference**: its policy #3 ("Features must not import `core`")
+  contradicts this repo's own docs/Planowanie architektury.md, which explicitly documents
+  `features` depending on `core` and `shared` downstream. Copying that rule verbatim would
+  make the lint config fight the already-agreed architecture, so it was dropped — `feature` →
+  `core`/`shared` stays allowed by default; only `feature` → `app-shell` is disallowed, plus
+  the deep cross-feature import ban.
+
+**Further Considerations**
+1. Add `boundaries/no-unknown-files` later to catch stray files that don't fit any declared
+   category, once folder conventions stabilize (not needed for this first pass).
+2. `*.spec.ts` files get no exemption from feature isolation for now; revisit if it proves too
+   strict once real feature tests exist.
+
+```
+
+- path: `/memories/session/plan.md`
+
+**Result:**
+
+```
+File created successfully at: /memories/session/plan.md
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+## Plan: ESLint boundaries for core/shared/features
+
+Bootstrap ESLint from scratch (none installed) via `ng add angular-eslint`, then extend the generated flat config with `eslint-plugin-boundaries` to enforce the core/shared/features layering already documented in `docs/Planowanie architektury.md`, using a `public-api.ts` per feature as the only cross-feature import surface. Also scaffold empty core/shared subfolders.
+
+**Steps**
+
+*Phase A — Bootstrap ESLint*
+1. Run `npx ng add angular-eslint` — installs matched eslint/typescript-eslint/angular-eslint for Angular 22, generates `eslint.config.js`, wires a lint script.
+2. Inspect the generated `eslint.config.js` (module format CJS/ESM, baseline rule blocks) before editing 
+
+, using a `public-api.ts` per feature as the only cross-feature import surface. Also scaffold empty core/shared subfolders.
+
+**Steps**
+
+*Phase A — Bootstrap ESLint*
+1. Run `npx ng add angular-eslint` — installs matched eslint/typescript-eslint/angular-eslint for Angular 22, generates `eslint.config.js`, wires a lint script.
+2. Inspect the generated `eslint.config.js` (module format CJS/ESM, baseline rule blocks) before editing it.
+
+*Phase B — Install & wire boundaries plugin (depends on A)*
+3. `npm install -D eslint-plugin-boundaries eslint-import-resolver-typescript`.
+4. Add `boundaries` to the TS-files config block's `plugins`.
+
+*Phase C — Scaffold empty layer folders (parallel with B)*
+5. Create placeholder files so git tracks empty dirs: `src/app/core/{guards,interceptors,services,tokens}/.gitkeep`, `src/app/shared/{ui,pipes,directives,utils}/.gitkeep`. Do **not** create `src/app/features/` yet — its glob just won't match until the first feature is scaffolded later.
+
+*Phase D — Boundaries settings & policies (depends on B, C)*
+6. `settings['boundaries/elements']`: `core` (`src/app/core/**`), `shared` (`src/app/shared/**`), `feature` (`src/app/features/*/**`, capture `['feature']`).
+7. `settings['boundaries/files']`: `app-shell` (`src/app/*.ts`), `feature-public` (`src/app/features/*/public-api.ts`, capture `['feature']`).
+8. `settings['import/resolver'] = { typescript: true }`.
+9. `rules['boundaries/dependencies']` policies — **diverges from your reference**:
+   - `shared` ⇏ `core` / `feature` / `feature-public` files.
+   - `core` ⇏ `feature` / `feature-public` / `app-shell` files.
+   - `feature` ⇏ `app-shell` files.
+   - `feature` ⇏ another feature's internals (deep import ban); override-allow only that feature's `public-api.ts`.
+   - No restriction for `feature` → `core`/`shared` (stays default-allow — see Decisions).
+
+*Phase E — Standalone-only rule (depends on A)*
+10. Keep `@angular-eslint/prefer-standalone` at default error severity — don't disable it like the reference did (that project was NgModule-based).
+
+*Phase F — Wiring & verification*
+11. Confirm/adjust the `"lint"` script in package.json.
+12. Run `npm run lint` — should pass cleanly on current app-shell files.
+13. Manual smoke test: add a throwaway violating import, confirm the rule fires, then revert.
+
+**Relevant files**
+- `eslint.config.js` (new) — main config
+- `package.json` — new devDependencies + lint script
+- `src/app/core/**/.gitkeep`, `src/app/shared/**/.gitkeep` — new placeholder scaffolding
+- `docs/Planowanie architektury.md` — referenced, not modified
+
+**Verification**
+1. `npm run lint` passes on existing files.
+2. Temporary violating import correctly flagged, then reverted.
+3. `npx tsc --noEmit` (or existing test task) still passes.
+
+**Decisions**
+- Adopted `public-api.ts` per feature as sole cross-feature import surface (confirmed).
+- Bootstrap via `ng add angular-eslint` for version-correct scaffold (confirmed).
+- `prefer-standalone` kept ON, opposite of the reference (confirmed).
+- Scaffold empty `core/`/`shared/` subfolders now; `features/` left uncreated until first feature exists (confirmed).
+- **Diverged from your reference**: its policy "Features must not import `core`" contradicts this repo's own architecture doc, which explicitly has `features` depending on `core`/`shared` downstream. Dropped that restriction — only `feature → app-shell` is disallowed, plus the deep cross-feature import ban.
+
+**Further Considerations**
+1. Add `boundaries/no-unknown-files` later to catch stray misplaced files — not needed for this first pass.
+2. `*.spec.ts` files get no isolation exemption for now; revisit once real feature tests exist.
+
+Let me know if you want changes — otherwise you can approve and hand off for implementation.
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 5 todos
+</details></tool-use>
+
+---
+
+_**User (2026-09-24 12:08:36Z)**_
+
+Start implementation
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<think><details><summary>Thought Process</summary>
+Confirmed: CJS format matching the reference, `prefer-standalone` not overridden (stays default from `tsRecommended`), and `lint` script already added. Now installing the boundaries plugin.
+</details></think>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npx ng add angular-eslint --skip-confirmation`
+
+Bootstrap ESLint with the Angular schematic, which installs version-matched eslint/typescript-eslint/angular-eslint packages and generates a flat config.
+
+```bash
+npx ng add angular-eslint --skip-confirmation
+```
+
+**Result:**
+
+```
+✔ Determining Package Manager
+  › Using package manager: npm
+✔ Searching for compatible package version
+  › Found compatible package version: 22.5.0.
+✔ Loading package information
+✔ Installing package
+    angular-eslint v22 matches this workspace's Angular v22.
+    
+    All angular-eslint dependencies have been successfully installed 🎉
+    
+    Please see https://github.com/angular-eslint/angular-eslint for how to add ESLint configuration to your project.
+    
+    We detected that you have a single project in your workspace and no existing linter wired up, so we are configuring ESLint for you automatically.
+    
+    Please see https://github.com/angular-eslint/angular-eslint for more information.
+    
+CREATE eslint.config.js (1004 bytes)
+UPDATE package.json (1334 bytes)
+UPDATE angular.json (2674 bytes)
+✔ Packages installed successfully.
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `eslint.config.js`
+
+**Input:**
+
+- endLine: `60`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\eslint.config.js`
+- startLine: `1`
+
+**Result:**
+
+```
+// @ts-check
+const eslint = require('@eslint/js');
+const { defineConfig } = require('eslint/config');
+const tseslint = require('typescript-eslint');
+const angular = require('angular-eslint');
+
+module.exports = defineConfig([
+  {
+    files: ['**/*.ts'],
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.recommended,
+      tseslint.configs.stylistic,
+      angular.configs.tsRecommended,
+    ],
+    processor: angular.processInlineTemplates,
+    rules: {
+      '@angular-eslint/directive-selector': [
+        'error',
+        {
+          type: 'attribute',
+          prefix: 'app',
+          style: 'camelCase',
+        },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        {
+          type: 'element',
+          prefix: 'app',
+          style: 'kebab-case',
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.html'],
+    extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
+    rules: {},
+  },
+]);
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `package.json`, lines 1 to 40
+
+**Input:**
+
+- endLine: `40`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\package.json`
+- startLine: `1`
+
+**Result:**
+
+```
+{
+  "name": "sages",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "serve:ssr:sages": "node dist/sages/server/server.mjs",
+    "lint": "ng lint"
+  },
+  "private": true,
+  "packageManager": "npm@11.12.1",
+  "dependencies": {
+    "@angular/cdk": "^22.1.7",
+    "@angular/common": "^22.1.0",
+    "@angular/compiler": "^22.1.0",
+    "@angular/core": "^22.1.0",
+    "@angular/forms": "^22.1.0",
+    "@angular/material": "^22.1.7",
+    "@angular/platform-browser": "^22.1.0",
+    "@angular/platform-server": "^22.1.0",
+    "@angular/router": "^22.1.0",
+    "@angular/ssr": "^22.1.8",
+    "express": "^5.1.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.1.8",
+    "@angular/cli": "^22.1.8",
+    "@angular/compiler-cli": "^22.1.0",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/express": "^5.0.1",
+    "@types/node": "^20.17.19",
+    "angular-eslint": "22.5.0",
+    "eslint": "^10.9.1",
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Confirmed: CJS format matching the reference, `prefer-standalone` not overridden (stays default from ), and `lint` script already added. Now installing the boundaries plugin. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npm install -D eslint-plugin-boundaries eslint-import-resolver-typescript`
+
+Install the ESLint plugin that enforces import boundaries between core/shared/features, plus its TypeScript path resolver.
+
+```bash
+npm install -D eslint-plugin-boundaries eslint-import-resolver-typescript
+```
+
+**Result:**
+
+```
+
+added 37 packages, and audited 570 packages in 3s
+
+167 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now scaffolding the empty `core`/`shared` subfolders with `.gitkeep` placeholders. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` mkdir -p src/app/core/guards src/app/core/interceptors src/app/core/services...`
+
+Create the documented core/ and shared/ subfolder skeleton with .gitkeep placeholders so git tracks the empty directories.
+
+```bash
+mkdir -p src/app/core/guards src/app/core/interceptors src/app/core/services src/app/core/tokens src/app/shared/ui src/app/shared/pipes src/app/shared/directives src/app/shared/utils && for d in src/app/core/guards src/app/core/interceptors src/app/core/services src/app/core/tokens src/app/shared/ui src/app/shared/pipes src/app/shared/directives src/app/shared/utils; do touch "$d/.gitkeep"; done && find src/app/core src/app/shared -type f
+```
+
+**Result:**
+
+```
+src/app/core/guards/.gitkeep
+src/app/core/interceptors/.gitkeep
+src/app/core/services/.gitkeep
+src/app/core/tokens/.gitkeep
+src/app/shared/directives/.gitkeep
+src/app/shared/pipes/.gitkeep
+src/app/shared/ui/.gitkeep
+src/app/shared/utils/.gitkeep
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now editing `eslint.config.js` to wire the boundaries plugin, settings, and policies. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **eslint.config.js**</summary>
+
+@@ lines 6-31 @@
+
+```
+// eslint-plugin-boundaries v7 ships CJS types that don't structurally match ESLint's flat-config Plugin type.
+const boundaries = /** @type {any} */ (require('eslint-plugin-boundaries'));
+
+module.exports = defineConfig([
+  {
+    files: ['**/*.ts'],
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.recommended,
+      tseslint.configs.stylistic,
+      angular.configs.tsRecommended,
+    ],
+    processor: angular.processInlineTemplates,
+    plugins: {
+      boundaries,
+    },
+    settings: {
+      // See docs/Planowanie architektury.md for the layering rules enforced below.
+      'import/resolver': {
+        typescript: true,
+      },
+      // Elements classify folders only; individual files are classified below via 'boundaries/files'.
+      'boundaries/elements': [
+        { type: 'core', pattern: 'src/app/core/**' },
+        { type: 'shared', pattern: 'src/app/shared/**' },
+        { type: 'feature', pattern: 'src/app/features/*/**', capture: ['feature'] },
+      ],
+      // A feature's public-api.ts is its only allowed cross-feature entry point.
+      'boundaries/files': [
+        { category: 'app-shell', pattern: 'src/app/*.ts' },
+        { category: 'feature-public', pattern: 'src/app/features/*/public-api.ts', capture: ['feature'] },
+      ],
+    },
+    rules: {
+      '@angular-eslint/directive-selector': [
+        'error',
+        {
+          type: 'attribute',
+          prefix: 'app',
+          style: 'camelCase',
+        },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        {
+          type: 'element',
+          prefix: 'app',
+          style: 'kebab-case',
+        },
+      ],
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'allow',
+          policies: [
+            {
+              message: '`shared` must not import `core` or `features` (see docs/Planowanie architektury.md).',
+              from: { element: { type: 'shared' } },
+              disallow: {
+                to: [{ element: { type: ['core', 'feature'] } }, { file: { categories: 'feature-public' } }],
+              },
+            },
+            {
+              message: '`core` must not import `features` or the app shell (see docs/Planowanie architektury.md).',
+              from: { element: { type: 'core' } },
+              disallow: {
+                to: [
+                  { element: { type: 'feature' } },
+                  { file: { categories: ['feature-public', 'app-shell'] } },
+                ],
+              },
+            },
+            {
+              message: 'Features must not import the app shell directly (see docs/Planowanie architektury.md).',
+              from: { element: { type: 'feature' } },
+              disallow: { to: [{ file: { categories: 'app-shell' } }] },
+            },
+            {
+              message:
+                "Deep imports into another feature's internals are not allowed. Import only that feature's public-api.ts.",
+              from: { element: { type: 'feature' } },
+              disallow: {
+                to: { element: { type: 'feature', captured: { feature: '!{{from.element.captured.feature}}' } } },
+              },
+            },
+            {
+              // Override: importing another feature's public-api.ts is fine.
+              from: { element: { type: 'feature' } },
+              allow: {
+                to: {
+                  element: { type: 'feature', captured: { feature: '!{{from.element.captured.feature}}' } },
+                  file: { categories: 'feature-public' },
+                },
+              },
+            },
+          ]
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now running lint to verify it works on the existing app-shell files. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npm run lint`
+
+Run ESLint to confirm the new boundaries config loads correctly and the existing app-shell files pass.
+
+```bash
+npm run lint
+```
+
+**Result:**
+
+```
+
+> sages@0.0.0 lint
+> ng lint
+
+
+Linting "sages"...
+
+All files pass linting.
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Lint passes cleanly. Now a smoke test to confirm the boundaries rule actually fires. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="create_file"><details>
+<summary>Tool use: **create_file**</summary>
+
+Created `tmp-marker.ts`
+
+**Input:**
+
+- content:
+
+```
+export const TMP_MARKER = 'tmp';
+
+```
+
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\services\tmp-marker.ts`
+
+**Result:**
+
+```
+The following files were successfully edited:
+c:\Projects\sages-coi-angular-adv-0926\src\app\core\services\tmp-marker.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="create_file"><details>
+<summary>Tool use: **create_file**</summary>
+
+Created `tmp-violation.ts`
+
+**Input:**
+
+- content:
+
+```
+import { TMP_MARKER } from '../../core/services/tmp-marker';
+
+export const tmp = TMP_MARKER;
+
+```
+
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\shared\utils\tmp-violation.ts`
+
+**Result:**
+
+```
+The following files were successfully edited:
+c:\Projects\sages-coi-angular-adv-0926\src\app\shared\utils\tmp-violation.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **tmp-marker.ts**</summary>
+
+@@ lines 1-1 @@
+
+```
+export const TMP_MARKER = 'tmp';
+
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **tmp-violation.ts**</summary>
+
+@@ lines 1-1 @@
+
+```
+import { TMP_MARKER } from '../../core/services/tmp-marker';
+
+export const tmp = TMP_MARKER;
+
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npm run lint`
+
+Confirm the boundaries/dependencies rule flags a shared-importing-core violation.
+
+```bash
+npm run lint
+```
+
+**Result:**
+
+```
+
+> sages@0.0.0 lint
+> ng lint
+
+
+Linting "sages"...
+
+C:\Projects\sages-coi-angular-adv-0926\src\app\shared\utils\tmp-violation.ts
+  1:28  error  `shared` must not import `core` or `features` (see docs/Planowanie architektury.md)  boundaries/dependencies
+
+✖ 1 problem (1 error, 0 warnings)
+
+Lint errors found in the listed files.
+
+Command exited with code 1
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+The rule fires correctly. Cleaning up the smoke-test files and re-verifying. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` rm src/app/shared/utils/tmp-violation.ts src/app/core/services/tmp-marker.ts...`
+
+Remove the temporary violating files and confirm lint passes clean again.
+
+```bash
+rm src/app/shared/utils/tmp-violation.ts src/app/core/services/tmp-marker.ts && npm run lint
+```
+
+**Result:**
+
+```
+
+> sages@0.0.0 lint
+> ng lint
+
+
+Linting "sages"...
+
+All files pass linting.
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="get_errors"><details>
+<summary>Tool use: **get_errors**</summary>
+
+Checked `eslint.config.js`, no problems found
+
+**Input:**
+
+- filePaths: `["c:\\Projects\\sages-coi-angular-adv-0926\\eslint.config.js"]`
+
+**Result:**
+
+```
+<errors path="c:\\Projects\\sages-coi-angular-adv-0926\\eslint.config.js">
+No errors found
+</errors>
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+All phases complete and verified. Summary:
+
+- Bootstrapped ESLint via `ng add angular-eslint` (v22.5.0, matched to Angular 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 8 todos
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+22).
+- Installed `eslint-plugin-boundaries` + `eslint-import-resolver-typescript`.
+- Extended `eslint.config.js` with `boundaries/elements` (core/shared/feature), `boundaries/files` (app-shell/feature-public), and `boundaries/dependencies` policies: shared can't import core/features, core can't import features/app-shell, features can't import app-shell, and features can't deep-import each other except via `public-api.ts`.
+- `@angular-eslint/prefer-standalone` left at its default error severity (no override), per your standalone-only convention.
+- Scaffolded `.gitkeep` placeholders under `src/app/core` (`guards/`, `interceptors/`, `services/`, `tokens/`) and `src/app/shared` (`ui/`, `pipes/`, `directives/`, `utils/`).
+- Verified: `npm run lint` passes clean on current files; a deliberate `shared → core` import was correctly flagged then reverted.
