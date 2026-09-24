@@ -191,5 +191,24 @@ Do not reconstruct a panel/card from raw utilities if a shared surface already e
 
 If this is the second occurrence of the same surface pattern, consider promoting it to a reusable primitive.
 
+
+---
+
+## 7. Apply semantic typography roles
+
+Map text to semantic roles.
+
+Example:
+
+```text
+page heading → headline/title role
+section heading → title role
+content → body role
+metadata → body-small
+control text → label
+```
+
+Do not tune font size/weight independently for every element.
+
 ---
 
