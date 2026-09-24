@@ -309,6 +309,22 @@ Do not target Material private DOM/classes.
 
 Do not use `::ng-deep`.
 
-
 ---
 
+## 12. Dark mode - system design token
+
+Test the component without writing feature-specific dark-mode CSS first.
+
+If semantic tokens are correct, it should adapt automatically.
+
+If it does not:
+
+```text
+fix the semantic token mapping
+```
+
+before adding `dark:` rules to individual elements.
+
+Per-element light/dark branching requires a concrete reason.
+
+---
