@@ -375,3 +375,31 @@ its API can be expressed semantically
 Do not promote solely because markup looks similar.
 
 ---
+
+
+## 16. Visual validation matrix - find orthogonal dimensions
+
+For meaningful UI changes verify relevant combinations:
+
+```text
+content:
+normal / long / empty
+
+viewport:
+narrow / regular / wide
+
+theme:
+light / dark
+
+interaction:
+default / hover / keyboard focus / disabled
+
+async state:
+loading / ready / error when applicable
+```
+
+Only test axes that are relevant to the component.
+
+Do not manufacture variants that the product does not support.
+
+---
