@@ -366,3 +366,50 @@ Avoid collections of overlapping boolean style flags.
 When mutually exclusive visual modes exist, prefer one semantic variant.
 
 ---
+
+
+# 17. CSS ownership
+
+Styles belong to the component that owns the visual responsibility.
+
+A parent should not reach into private child implementation details.
+
+Never use `::ng-deep` as a normal styling mechanism.
+
+---
+
+# 18. Parent-to-child styling overrides
+
+If a reusable child intentionally permits a parent to customize part of its appearance, expose an explicit CSS custom property/design token with a default value.
+
+Conceptually:
+
+```text
+child owns:
+--component-surface: <default>;
+
+parent may override:
+--component-surface: <context-specific-value>;
+```
+
+Treat this similarly to dependency injection for styling:
+
+- child defines the contract,
+- parent supplies an override,
+- implementation details remain encapsulated.
+
+Do not expose arbitrary internal selectors.
+
+---
+
+# 19. Angular Material styling
+
+When using Angular Material:
+
+- first use supported component options,
+- then use supported Material theming/design tokens,
+- follow the repository's Material theme architecture.
+
+Do not override Material internals with `::ng-deep`.
+
+Do not duplicate a Material capability with custom CSS if a supported semantic option exists.
