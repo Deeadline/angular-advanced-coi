@@ -403,3 +403,128 @@ Only test axes that are relevant to the component.
 Do not manufacture variants that the product does not support.
 
 ---
+
+## 17. Accessibility check
+
+Verify:
+
+```text
+semantic elements
+keyboard access
+focus visibility
+contrast
+labels
+non-color-only meaning
+text wrapping
+zoom behavior
+reduced motion where applicable
+```
+
+Fix responsibility at the appropriate reusable layer when possible.
+
+---
+
+## 18. Design-system diff review
+
+Before completing the task, classify every design-system modification:
+
+```text
+FOUNDATION change
+SEMANTIC token
+LAYOUT primitive
+COMPONENT token
+SHARED UI component
+FEATURE-local styling
+```
+
+For each global addition there must be a concrete current consumer.
+
+Delete speculative additions.
+
+---
+
+# Default architecture
+
+Use this dependency model:
+
+```text
+Angular Material theme
+        │
+        ├── --mat-sys-* system tokens
+        │
+        ▼
+Application semantic adapter ( decide if needed for project)
+        │
+        ├── --ds-color-*
+        ├── --ds-type-*
+        ├── --ds-elevation-*
+        └── --ds-shape-*
+        │
+        ├───────────────┐
+        ▼               ▼
+Tailwind @theme      Component CSS
+inline aliases       semantic vars
+        │               │
+        ▼               ▼
+layout utilities    component tokens
+        └───────┬───────┘
+                ▼
+          shared/ui
+                ▼
+            features
+```
+
+---
+
+# Theme axes
+
+Treat each dimension independently:
+
+```text
+scheme   = system | light | dark
+skin     = default | optional brands
+density  = default | compact when needed
+contrast = default | enhanced when needed
+motion   = default | reduced
+```
+
+Do not encode them into one giant theme enum.
+
+Only add non-default axes when there is a real requirement.
+
+---
+
+# Escape hatch
+
+A one-off custom value is allowed only when:
+
+```text
+existing system cannot represent it,
+it is genuinely local,
+promoting it would create a false abstraction,
+and the value represents a real geometric/technical constraint.
+```
+
+Keep it local.
+
+Do not use an escape hatch as precedent for a new token automatically.
+
+---
+
+# Completed run
+
+A completed design-system pass should result in:
+
+```text
+- clean semantic HTML,
+- simple Grid/Flex layout,
+- spacing from the system,
+- colors from semantic tokens,
+- typography from semantic roles,
+- limited structural Tailwind utilities,
+- Material customized only through supported APIs,
+- component customization through explicit CSS variables,
+- responsive behavior added only where required,
+- light/dark adaptation through tokens,
+- no speculative design-system additions.
+```
