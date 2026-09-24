@@ -157,3 +157,52 @@ At this stage:
 The application should render the page as early as possible.
 
 --- 
+
+# 7. Implement the ViewModel
+
+Create the UI-oriented data structure defined by the plan.
+
+The template should consume the ViewModel it actually needs.
+
+Do not force API DTO shapes into templates.
+
+Prefer:
+
+```text
+API/domain data
+→ mapper/computed
+→ ViewModel
+→ template
+```
+
+over:
+
+```text
+API response
+→ template understands everything
+```
+
+Keep formatting/display decisions out of deeply nested template expressions when they represent meaningful UI logic.
+
+---
+
+# 8. Add realistic flat mock data
+
+Before connecting the real API, create enough fake data to exercise the UI.
+
+Mocks should include representative cases such as:
+
+- normal item,
+- long text,
+- missing optional field,
+- disabled item,
+- warning state,
+- multiple repeated items.
+
+Keep mocks easy to delete or replace.
+
+Do not build a fake backend unless the feature actually requires one.
+
+The goal is UI validation, not infrastructure simulation.
+
+---
