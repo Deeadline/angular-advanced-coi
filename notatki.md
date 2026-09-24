@@ -20,3 +20,5 @@ ng new sages --directory="." -s --style scss --routing --skip-install --ssr true
 
 
 
+# Learn you (functional thinking) for a Greater Good!
+https://learnyouahaskell.github.io/chapters.html
