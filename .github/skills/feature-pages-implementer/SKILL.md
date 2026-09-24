@@ -279,3 +279,28 @@ Prefer `ng-template` when:
 Do not use `ng-template` merely to avoid creating a component.
 
 ---
+
+# 13. Add UI states before API integration
+
+Implement relevant states from the plan using mocks:
+
+- loading,
+- ready,
+- empty,
+- error,
+- disabled,
+- permission denied,
+- saving.
+
+The page should be visually reviewable in these states before the real data source is connected.
+
+Do not let API availability become a prerequisite for validating the UX.
+
+Plan when state is loaded - before or after action or navigation.
+
+Is this full page/container load, or small widget data update - who owns this state change UI
+
+---
+
+
+
