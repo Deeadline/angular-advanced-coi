@@ -49,3 +49,58 @@ Do not create a new visual pattern before checking whether the repository alread
 
 ---
 
+# Procedure
+
+## 1. Describe visual intent, not CSS
+
+Translate the requested UI into responsibilities.
+
+Example:
+
+```text
+Page
+├── page header
+├── action cluster
+├── responsive two-column content
+└── raised summary surface
+```
+
+Do not start with:
+
+```text
+p-6
+shadow-xl
+grid-cols-2
+bg-gray-50
+```
+
+---
+
+## 2. Separate concerns
+
+Classify every required visual decision into:
+
+```text
+LAYOUT
+flow, grid, size, alignment, responsive behavior
+
+SURFACE
+background, border, elevation, shape
+
+TYPOGRAPHY
+title/body/label hierarchy
+
+STATE
+hover, focus, selected, disabled, error
+
+THEME
+semantic colors, light/dark, brand
+
+COMPONENT CUSTOMIZATION
+local documented override
+```
+
+Do not solve unrelated categories with one oversized class/variant.
+
+
+---
