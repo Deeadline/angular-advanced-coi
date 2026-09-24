@@ -7,9 +7,10 @@ import { RouterOutlet } from '@angular/router';
   styles: [],
   templateUrl: './app.html',
   
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  title = ''
 
   app = inject(ApplicationRef)
 

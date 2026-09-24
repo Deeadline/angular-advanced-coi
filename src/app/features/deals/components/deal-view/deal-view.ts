@@ -18,6 +18,8 @@ import { MatButton } from '@angular/material/button';
 import { Deal } from '../../models/deal.model';
 import { StageBadge } from '../stage-badge/stage-badge';
 import { MOCK_DEALS } from '../../data/deals-api';
+import { DealsPage } from '../../pages/deals-page/deals-page';
+import { App } from '../../../../app';
 
 @Component({
   imports: [
@@ -82,16 +84,21 @@ import { MOCK_DEALS } from '../../data/deals-api';
 export class DealView {
   random() {
     this.deal = MOCK_DEALS[Math.floor(Math.random() * MOCK_DEALS.length) % MOCK_DEALS.length];
+
+    this.app.title = this.deal.title;
   }
 
   cdr = inject(ChangeDetectorRef);
+  parent = inject(DealsPage);
+  app = inject(App);
 
   ngOnInit() {
     setInterval(() => {
-      this.random();
+      
+      this.random(); // ExpressionHasBeenChangedAfterHasBeenChecked
 
-      this.cdr.detectChanges(); // sync - V - check me & children
-      this.cdr.markForCheck(); // asnyc - ^ - recheck my ancestors
+      // this.cdr.detectChanges(); // sync - V - check me & children
+      // this.cdr.markForCheck(); // asnyc - ^ - recheck my ancestors
     }, 500);
   }
 
