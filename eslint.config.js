@@ -5,6 +5,8 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 // eslint-plugin-boundaries v7 ships CJS types that don't structurally match ESLint's flat-config Plugin type.
 const boundaries = /** @type {any} */ (require('eslint-plugin-boundaries'));
+// Minimal example plugin illustrating custom TS + Angular template AST rules.
+const localRules = require('./tools/eslint-local-rules');
 
 module.exports = defineConfig([
   {
@@ -18,6 +20,7 @@ module.exports = defineConfig([
     processor: angular.processInlineTemplates,
     plugins: {
       boundaries,
+      local: localRules,
     },
     settings: {
       // See docs/Planowanie architektury.md for the layering rules enforced below.
@@ -101,11 +104,17 @@ module.exports = defineConfig([
           ],
         },
       ],
+      'local/no-console-log-in-catch': 'error',
     },
   },
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
-    rules: {},
+    plugins: {
+      local: localRules,
+    },
+    rules: {
+      'local/no-div-click-binding': 'error',
+    },
   },
 ]);
