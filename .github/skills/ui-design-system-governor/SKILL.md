@@ -20,3 +20,32 @@ Your job is to translate a visual requirement into the **smallest consistent ext
 Prefer defaults and existing primitives.
 
 The system evolves only in response to concrete requirements.
+
+
+---
+
+# Prerequisites
+
+Always read:
+
+- Angular Code Rules
+- Angular Design System Rules
+- architecture planning rules
+- relevant accepted feature plan
+
+Inspect before editing:
+
+```text
+global theme files
+Tailwind @theme configuration
+Angular Material theme
+shared/ui
+existing layout primitives
+target component styles
+visually similar existing screens
+```
+
+Do not create a new visual pattern before checking whether the repository already contains one.
+
+---
+
