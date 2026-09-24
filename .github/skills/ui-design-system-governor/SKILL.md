@@ -345,4 +345,33 @@ Do not add several breakpoints up front.
 
 Add the first breakpoint only when an actual content/layout constraint requires one.
 
+
+---
+
+## 14. Component token overrides
+
+If a parent legitimately needs to alter a child's appearance:
+
+1. child defines an intentional CSS custom property,
+2. child supplies the default,
+3. parent overrides only that property.
+
+Do not reach into child DOM.
+
+---
+
+## 15. Decide whether a new shared primitive is warranted
+
+Promote a visual pattern only when:
+
+```text
+it has a stable responsibility
+AND
+it appears or clearly belongs in multiple independent contexts
+AND
+its API can be expressed semantically
+```
+
+Do not promote solely because markup looks similar.
+
 ---
