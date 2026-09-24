@@ -95,3 +95,46 @@ Before editing:
 Do not fix unrelated code.
 
 ---
+
+# 4. Follow the accepted implementation slices
+
+Implement the slices from the architecture plan sequentially.
+
+Complete and validate one meaningful slice before expanding the next.
+
+Each slice should leave the application in a coherent state.
+
+---
+
+# 5. Generate Angular artifacts using Angular CLI
+
+For Angular artifacts always use:
+
+```text
+ng generate
+```
+
+with repository/default options unless the plan explicitly requires otherwise.
+
+Examples of Angular artifacts include:
+
+- components,
+- services,
+- directives,
+- pipes,
+- guards.
+
+Do not manually reproduce files that Angular CLI should generate.
+
+Plain TypeScript files such as:
+
+- ViewModel types,
+- DTO types,
+- mapper functions,
+- mock constants,
+
+may be created directly when no meaningful Angular generator applies.
+
+Do not override CLI defaults unnecessarily.
+
+---
