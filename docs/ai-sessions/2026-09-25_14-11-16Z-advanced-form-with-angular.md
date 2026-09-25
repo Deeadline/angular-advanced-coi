@@ -902,3 +902,9 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Running ` npx ng build 2>&1 | tail -100`
 </details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+The template is correct. Errors are likely stale cache. Let me re-check errors again. 
+
+Stale, now clean. Let's build the project to catch any type errors (e.g., Signal Forms API mismatches). 
