@@ -18,3 +18,14 @@ export interface Deal {
   readonly isPublic: boolean;
   readonly tasks: readonly DealTask[];
 }
+
+export const DealDraft: Deal = {
+  id: '',
+  title: '',
+  value: 0,
+  stage: 'new',
+  contact: '',
+  description: '',
+  isPublic: false,
+  tasks: [],
+};

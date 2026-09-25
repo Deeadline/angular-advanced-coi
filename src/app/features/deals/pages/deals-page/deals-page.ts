@@ -47,7 +47,7 @@ export class DealsPage {
   private readonly router = inject(Router);
 
   // Bound automatically from the ':id' route param via withComponentInputBinding().
-  readonly id = input<string>();
+  readonly id = input<string>('1');
 
   // readonly deals = signal<ReadonlyArray<Deal>>(MOCK_DEALS);
   readonly deals = signal(MOCK_DEALS);
@@ -56,7 +56,7 @@ export class DealsPage {
   selectedDeal = signal<Deal | undefined>(undefined);
 
   protected readonly filterText = signal('');
-  protected readonly editMode = signal(false);
+  protected readonly editMode = signal(true);
 
   protected readonly dealsResource = resource({
     defaultValue: [],
