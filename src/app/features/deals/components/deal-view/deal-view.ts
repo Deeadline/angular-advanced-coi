@@ -27,7 +27,7 @@ import { StageBadge } from '../stage-badge/stage-badge';
   template: `
     <mat-card>
       <mat-card-header>
-        <mat-card-title class="flex items-center justify-between gap-4">
+        <mat-card-title class="flex flex-1 items-center justify-between gap-4">
           <span>{{ deal().title }}</span>
           <app-stage-badge [stage]="deal().stage" />
         </mat-card-title>
@@ -56,7 +56,7 @@ import { StageBadge } from '../stage-badge/stage-badge';
         </dl>
       </mat-card-content>
 
-      <mat-card-actions>
+      <mat-card-actions align="end" class="mt-4">
         <button matButton="outlined" (click)="edit.emit()">Edit</button>
       </mat-card-actions>
     </mat-card>

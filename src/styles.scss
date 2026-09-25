@@ -17,6 +17,24 @@ html {
       density: 0,
     )
   );
+
+  // App-wide corner override: default M3 shape is full/pill for buttons and the list
+  // active-indicator — swap to the smallest non-zero system corner for a less "bubbly" look.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--mat-sys-corner-extra-small),
+      outlined-container-shape: var(--mat-sys-corner-extra-small),
+      protected-container-shape: var(--mat-sys-corner-extra-small),
+      text-container-shape: var(--mat-sys-corner-extra-small),
+      tonal-container-shape: var(--mat-sys-corner-extra-small),
+    )
+  );
+
+  @include mat.list-overrides(
+    (
+      active-indicator-shape: var(--mat-sys-corner-extra-small),
+    )
+  );
 }
 
 body {

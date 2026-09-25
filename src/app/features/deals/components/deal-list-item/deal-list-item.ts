@@ -7,7 +7,12 @@ import { StageBadge } from '../stage-badge/stage-badge';
 @Component({
   imports: [CurrencyPipe, StageBadge, MatListItem, MatListItemTitle, MatListItemLine, MatListItemMeta],
   selector: 'app-deal-list-item',
-  styles: ``,
+  // Native <button> defaults to text-align: center; mat-nav-list only resets this for mat-action-list.
+  styles: `
+    button {
+      text-align: start;
+    }
+  `,
   template: `
     <button
       mat-list-item

@@ -5,8 +5,8 @@
   </header>
 
   <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
-    <aside>
-      <mat-form-field appearance="outline" class="w-full">
+    <aside class="flex flex-col gap-4">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
         <mat-icon matPrefix>search</mat-icon>
         <input
           matInput
@@ -17,13 +17,13 @@
       </mat-form-field>
 
       @if (dealsResource.isLoading()) {
-        <div class="flex justify-center p-4">
+        <div class="flex justify-center">
           <mat-progress-spinner diameter="32" mode="indeterminate" />
         </div>
       } @else if (dealsResource.error()) {
-        <p class="p-4 text-body-medium text-error">Couldn't load deals. Please try again.</p>
+        <p class="text-body-medium text-error">Couldn't load deals. Please try again.</p>
       } @else if (dealsResource.value().length === 0) {
-        <p class="p-4 text-body-medium text-on-surface-variant">No deals match your filter.</p>
+        <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
       } @else {
         <app-deal-list [deals]="dealsResource.value()" [selectedId]="id()" (dealSelected)="selectDeal($event)" />
       }
