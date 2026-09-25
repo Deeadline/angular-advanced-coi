@@ -12,8 +12,20 @@ export const MOCK_DEALS: readonly Deal[] = [
     description: 'Annual enterprise license for 50 seats. Awaiting legal review.',
     isPublic: true,
     tasks: [
-      { id: '1-1', title: 'Send revised proposal', priority: 'high', done: false, dueDate: '2026-03-15' },
-      { id: '1-2', title: 'Schedule call with legal', priority: 'medium', done: true, dueDate: '2026-03-10' },
+      // {
+      //   id: '1-1',
+      //   title: 'Send revised proposal',
+      //   priority: 'high',
+      //   done: false,
+      //   dueDate: '2026-03-15',
+      // },
+      // {
+      //   id: '1-2',
+      //   title: 'Schedule call with legal',
+      //   priority: 'medium',
+      //   done: true,
+      //   dueDate: '2026-03-10',
+      // },
     ],
   },
   {
@@ -36,7 +48,8 @@ export const MOCK_DEALS: readonly Deal[] = [
       'Multi-day, on-site design workshop covering brand identity, design system foundations, ' +
       'and a follow-up review session four weeks later. Scope still being scoped with the client.',
     isPublic: true,
-    tasks: [{ id: '3-1', title: 'Confirm workshop dates', priority: 'medium', done: false }],
+    tasks: [],
+    // tasks: [{ dealId: '3-1', title: 'Confirm workshop dates', priority: 'medium', done: false }],
   },
   {
     id: '4',
