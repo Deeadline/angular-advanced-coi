@@ -45,3 +45,5 @@ https://www.typographymaster.com/tools/vertical-rhythm
 
 # Immutable signal value references
 https://en.wikipedia.org/wiki/Persistent_data_structure
+
+https://immerjs.github.io/immer/
