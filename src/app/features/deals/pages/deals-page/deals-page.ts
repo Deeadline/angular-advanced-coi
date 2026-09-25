@@ -68,17 +68,23 @@ export class DealsPage {
   });
 
   saveDeal(deal: Deal) {
-    for (let i in this.deals()) {
-      if (this.deals()[i].id == deal.id) {
-        this.deals()[i] = deal;
-      }
-    }
+    // for (let i in this.deals()) {
+    //   if (this.deals()[i].id == deal.id) {
+    //     this.deals()[i] = deal; // mutation
+    //   }
+    // }
+    
   }
 
   createDeal(draft: Omit<Deal, 'id'>) {
     const deal: Deal = { id: crypto.randomUUID(), ...draft };
 
-    this.deals().push(deal);
+    // this.deals().push(deal); // mutation
+
+    // this.deals.set(this.deals()); // same reference - noop
+    // this.deals.update((deals) => deals); // same reference - noop
+
+    this.deals.update((deals) => [...deals, deal]); // same reference - noop
   }
 
   protected onFilterInput(value: string): void {
