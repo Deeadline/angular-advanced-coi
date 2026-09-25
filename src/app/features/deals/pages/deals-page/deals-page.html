@@ -1,7 +1,6 @@
 <div class="mx-auto max-w-6xl p-6">
   <header class="mb-6 flex items-center justify-between">
     <h1 class="text-headline-medium font-semibold">Deals</h1>
-    <button matButton="filled" (click)="startNewDeal()">New Deal</button>
   </header>
 
   <div ngModelGroup="extras">
@@ -15,22 +14,22 @@
         <input
           matInput
           placeholder="Filter deals..."
-          [value]="filterText()"
+          [value]="store.filterText()"
           (input)="onFilterInput($any($event.target).value)"
         />
       </mat-form-field>
 
-      @if (dealsResource.isLoading()) {
+      @if (dealsListLoading()) {
         <div class="flex justify-center">
           <mat-progress-spinner diameter="32" mode="indeterminate" />
         </div>
-      } @else if (dealsResource.error()) {
+      } @else if (store.selectError()) {
         <p class="text-body-medium text-error">Couldn't load deals. Please try again.</p>
-      } @else if (dealsResource.value().length === 0) {
+      } @else if (store.dealEntities().length === 0) {
         <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
       } @else {
         <app-deal-list
-          [deals]="dealsResource.value()"
+          [deals]="store.dealEntities()"
           [selectedId]="id()"
           (dealSelected)="selectDeal($event)"
         />
@@ -41,8 +40,14 @@
       @let mode = displayMode();
 
       @if (mode == 'view') {
-        @if (dealResource.value(); as deal) {
+        @if (store.selectedDeal(); as deal) {
           <app-deal-view [deal]="deal" (edit)="startEdit()" />
+        } @else if (dealLoading()) {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading deal…
+            </mat-card-content>
+          </mat-card>
         } @else {
           <mat-card>
             <mat-card-content class="text-body-medium text-on-surface-variant">
@@ -51,7 +56,7 @@
           </mat-card>
         }
       } @else if (mode == 'edit') {
-        @if (dealResource.value(); as deal) {
+        @if (store.selectedDeal(); as deal) {
           <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cancelled)="cancelEdit()" />
         } @else {
           <mat-card>
@@ -60,11 +65,10 @@
             </mat-card-content>
           </mat-card>
         }
-      } @else if (mode == 'create') {
-        <app-deal-edit-form (save)="createDeal($event)" (cancelled)="cancelEdit()" />
       } @else {
         {{ mode | never: 'Invalid mode' }}
       }
     </section>
   </div>
 </div>
+

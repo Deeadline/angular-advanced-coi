@@ -2757,3 +2757,1167 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Created 3 todos
 </details></tool-use>
+
+---
+
+_**User (2026-09-25 13:36:31Z)**_
+
+use signal store enity/data for deals and tasks 
+
+
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+NgRx SignalStore isn't installed in this repo (`package.json` has no `@ngrx/*` packages) — I need `@ngrx/signals` (entity feature + `rxMethod`) to build this. Here's the redesign using entity collections for deals and tasks; nothing is installed or implemented yet.
+
+## Revised architecture — `DealsStore` with entity collections
+
+Single route-scoped store for the `/deals` subtree (still route-provided, not root — deals data has no reason to outlive the feature). Two named entity collections instead of a page-local list + a per-deal resource:
+
+```ts
+export const DealsStore = signalStore(
+  withState({
+    filterText: '',
+    selectedDealId: null as string | null,
+    dealsCallState: 'init' as 'init' | 'loading' | 'loaded' | 'error',
+    taskCallState: 'init' as 'init' | 'loading' | 'loaded' | 'error',
+    saveState: 'idle' as 'idle' | 'saving' | 'saved' | 'error',
+    taskOpState: {} as Record<string, 'idle' | 'pending' | 'error'>,
+  }),
+  withEntities<Deal>(),                                  // default collection → deal entities
+  withEntities<DealTask>({ collection: 'task' }),         // named collection → task entities
+  withComputed((store) => ({
+    selectedDeal: computed(() => store.selectedDealId() ? store.entityMap()[store.selectedDealId()!] : undefined),
+    tasksForSelectedDeal: computed(() =>
+      store.taskEntities().filter((t) => t.dealId === store.selectedDealId()),
+    ),
+  })),
+  withMethods((store, dealsApi = inject(DealsApi)) => ({
+    // switch: latest wins — stale filter results can't replace a newer search
+    loadDeals: rxMethod<string>(
+      pipe(
+        tap(() => patchState(store, { dealsCallState: 'loading' })),
+        switchMap((filterText) =>
+          dealsApi.searchDeals(filterText).pipe(
+            tapResponse({
+              next: (deals) => patchState(store, setAllEntities(deals), { dealsCallState: 'loaded' }),
+              error: () => patchState(store, { dealsCallState: 'error' }),
+            }),
+          ),
+        ),
+      ),
+    ),
+    // switch: latest wins — selecting a new deal cancels a stale in-flight fetch
+    loadDeal: rxMethod<string>(
+      switchMap((id) =>
+        dealsApi.getDeal(id).pipe(
+          tapResponse({
+            next: (deal) => patchState(store, upsertEntity(deal)),
+            error: () => patchState(store, { dealsCallState: 'error' }),
+          }),
+        ),
+      ),
+    ),
+    loadTasks: rxMethod<string>(
+      switchMap((dealId) =>
+        dealsApi.getTasks(dealId).pipe(
+          tapResponse({
+            next: (tasks) => patchState(store, setAllEntities(tasks, { collection: 'task' }), { taskCallState: 'loaded' }),
+            error: () => patchState(store, { taskCallState: 'error' }),
+          }),
+        ),
+      ),
+    ),
+    selectDeal(id: string) {
+      patchState(store, { selectedDealId: id });
+    },
+    save(patch: Partial<Deal>) {
+      // exhaust: ignore re-trigger while a save is already in flight
+      if (store.saveState() === 'saving') return;
+      patchState(store, { saveState: 'saving' });
+      dealsApi.updateDeal(store.selectedDealId()!, patch).subscribe({
+        next: (deal) => patchState(store, updateEntity({ id: deal.id, changes: deal }), { saveState: 'saved' }),
+        error: () => patchState(store, { saveState: 'error' }),
+      });
+    },
+    addTask(draft: TaskDraft) {
+      const dealId = store.selectedDealId()!;
+      dealsApi.addTask(dealId, draft).subscribe({
+        next: (task) => patchState(store, addEntity(task, { collection: 'task' })),
+      });
+    },
+    toggleTask(id: string) {
+      // per-id: independent tasks may toggle concurrently
+      patchState(store, { taskOpState: { ...store.taskOpState(), [id]: 'pending' } });
+      const task = store.taskEntities().find((t) => t.id === id)!;
+      dealsApi.updateTask(store.selectedDealId()!, id, { done: !task.done }).subscribe({
+        next: (updated) =>
+          patchState(
+            store,
+            updateEntity({ id, changes: updated }, { collection: 'task' }),
+            { taskOpState: { ...store.taskOpState(), [id]: 'idle' } },
+          ),
+      });
+    },
+    deleteTask(id: string) {
+      const dealId = store.selectedDealId()!;
+      dealsApi.deleteTask(dealId, id).subscribe({
+        next: () => patchState(store, removeEntity(id, { collection: 'task' })),
+      });
+    },
+  })),
+);
+```
+
+### Why entities here fit §46
+- Deals: many records, independent updates from list vs detail, dedupe naturally — `.find()`-on-list hack goes away since  upserts into the same collection the list populated.
+- Tasks: many records per deal, each toggled/edited/deleted independently by id.
+
+### Consumption in 
+```text
+store.entities()              → deal list (aside)
+store.selectedDeal()          → DealView / DealEditForm [deal]
+store.tasksForSelectedDeal()  → TaskList / TaskEditList [tasks]
+store.saveState()             → save button disabled/spinner
+store.taskOpState(id)         → per-row pending/error
+```
+Still no merged `dealVM` —  and `tasksForSelectedDeal` stay as separate computed selectors per your last change.
+
+### New dependency required
+`@ngrx/signals` (for `signalStore`, `withEntities`, `patchState`, entity helpers) and `@ngrx/operators` (for `tapResponse`). Neither is installed.
+
+Should I install `@ngrx/signals` and `@ngrx/operators` and proceed to implement this store (replacing the plain-service `DealDetailStore` idea from the previous revision)?
+
+---
+
+_**User (2026-09-25 13:45:57Z)**_
+
+deal entitities also named. 
+
+move loading to separeate feature:
+
+
+import { computed } from '@angular/core';
+import {
+  signalStoreFeature,
+  withState,
+  withComputed,
+  withMethods,
+  PartialStateUpdater,
+} from '@ngrx/signals';
+
+type LoadingState = {
+  inFlightIds: string[];
+  error: string | null;
+};
+
+export const withLoadingState = () => {
+  return signalStoreFeature(
+    //
+    withState<LoadingState>({ inFlightIds: [], error: null }),
+    //
+    withComputed((store) => ({
+      selectLoading: computed(() => store.inFlightIds().length > 0),
+      selectError: computed(() => store.error()),
+    })),
+    //
+    withMethods((store) => ({
+      selectLoadingById(id: () => string | undefined) {
+        return computed(() => {
+          const _id = id();
+          if (!_id) return false;
+          return store.inFlightIds().includes(_id);
+        });
+      },
+    })),
+  );
+};
+
+// Currying / Partial fuction application
+export const loadingError =
+  (error: Error): PartialStateUpdater<{ error: string | null }> =>
+  (_state) => ({ error: error?.message ?? 'Operation failed' });
+
+export const loadingStart =
+  (id: string): PartialStateUpdater<{ inFlightIds: string[] }> =>
+  (state) => ({
+    inFlightIds: [...new Set([...state.inFlightIds, id])],
+    error: null,
+  });
+
+export const loadingFinish =
+  (id: string): PartialStateUpdater<{ inFlightIds: string[] }> =>
+  (state) => ({
+    inFlightIds: state.inFlightIds.filter((x) => x !== id),
+    error: null,
+  });
+
+export const loadingState = {
+  start: loadingStart,
+  error: loadingError,
+  finish: loadingFinish,
+};
+
+
+install and implement
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_listDirectory"><details>
+<summary>Tool use: **copilot_listDirectory**</summary>
+
+Read `shared`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `Planowanie architektury.md`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="vscode_fetchWebPage_internal"><details>
+<summary>Tool use: **vscode_fetchWebPage_internal**</summary>
+
+Fetched https://ngrx.io/guide/signals/signal-store/entity-management
+
+**Result:**
+
+```
+/guide/signals/signal-store/entity-management
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="vscode_fetchWebPage_internal"><details>
+<summary>Tool use: **vscode_fetchWebPage_internal**</summary>
+
+Fetched 2 resources
+
+**Result:**
+
+```
+/guide/signals/rxjs-integration
+/guide/signals/install
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npm install @ngrx/signals @ngrx/operators`
+
+**Result:**
+
+```
+npm error code ERESOLVE
+npm error ERESOLVE could not resolve
+npm error
+npm error While resolving: openapi-typescript@7.13.0
+npm error Found: typescript@6.0.3
+npm error node_modules/typescript
+npm error   peer typescript@"*" from @angular-eslint/builder@22.5.0
+npm error   node_modules/@angular-eslint/builder
+npm error     @angular-eslint/builder@"22.5.0" from angular-eslint@22.5.0
+npm error     node_modules/angular-eslint
+npm error       dev angular-eslint@"22.5.0" from the root project
+npm error   peer typescript@"*" from @angular-eslint/eslint-plugin@22.5.0
+npm error   node_modules/@angular-eslint/eslint-plugin
+npm error     @angular-eslint/eslint-plugin@"22.5.0" from @angular-eslint/schematics@22.5.0
+npm error     node_modules/@angular-eslint/schematics
+npm error       @angular-eslint/schematics@"22.5.0" from angular-eslint@22.5.0
+npm error       node_modules/angular-eslint
+npm error         dev angular-eslint@"22.5.0" from the root project
+npm error     @angular-eslint/eslint-plugin@"22.5.0" from angular-eslint@22.5.0
+npm error     node_modules/angular-eslint
+npm error       dev angular-eslint@"22.5.0" from the root project
+npm error   32 more (@angular-eslint/eslint-plugin-template, ...)
+npm error
+npm error Could not resolve dependency:
+npm error peer typescript@"^5.x" from openapi-typescript@7.13.0
+npm error node_modules/openapi-typescript
+npm error   dev openapi-typescript@"^7.13.0" from the root project
+npm error
+npm error Conflicting peer dependency: typescript@5.9.3
+npm error node_modules/typescript
+npm error   peer typescript@"^5.x" from openapi-typescript@7.13.0
+npm error   node_modules/openapi-typescript
+npm error     dev openapi-typescript@"^7.13.0" from the root project
+npm error
+npm error Fix the upstream dependency conflict, or retry this command with --force or --legacy-peer-deps to accept an incorrect (and potentially broken) dependency resolution.
+npm error
+npm error
+npm error For a full report see:
+npm error C:\Users\ev45i\AppData\Local\npm-cache
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npm install @ngrx/signals @ngrx/operators --legacy-peer-deps`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `package.json`, lines 1 to 10
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_findTextInFiles"><details>
+<summary>Tool use: **copilot_findTextInFiles**</summary>
+
+Searched for text `@ngrx` (`**/package.json`), 2 results
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Good — v22.0.1, matching Angular 22. Now creating the shared loading-state feature and the deals store with named entity collections. 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_createFile"><details>
+<summary>Tool use: **copilot_createFile**</summary>
+
+Created `with-loading-state.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **with-loading-state.ts**</summary>
+
+@@ lines 1-1 @@
+
+```
+import { computed } from '@angular/core';
+import { signalStoreFeature, withState, withComputed, withMethods, PartialStateUpdater } from '@ngrx/signals';
+
+type LoadingState = {
+  inFlightIds: string[];
+  error: string | null;
+};
+
+// Generic in-flight tracking keyed by any operation id (e.g. 'deals-list', `save:${dealId}`, `task:${taskId}`).
+export const withLoadingState = () => {
+  return signalStoreFeature(
+    //
+    withState<LoadingState>({ inFlightIds: [], error: null }),
+    //
+    withComputed((store) => ({
+      selectLoading: computed(() => store.inFlightIds().length > 0),
+      selectError: computed(() => store.error()),
+    })),
+    //
+    withMethods((store) => ({
+      selectLoadingById(id: () => string | undefined) {
+        return computed(() => {
+          const _id = id();
+          if (!_id) return false;
+          return store.inFlightIds().includes(_id);
+        });
+      },
+    })),
+  );
+};
+
+// Currying / Partial function application
+export const loadingError =
+  (error: Error): PartialStateUpdater<{ error: string | null }> =>
+  (_state) => ({ error: error?.message ?? 'Operation failed' });
+
+export const loadingStart =
+  (id: string): PartialStateUpdater<{ inFlightIds: string[] }> =>
+  (state) => ({
+    inFlightIds: [...new Set([...state.inFlightIds, id])],
+    error: null,
+  });
+
+export const loadingFinish =
+  (id: string): PartialStateUpdater<{ inFlightIds: string[] }> =>
+  (state) => ({
+    inFlightIds: state.inFlightIds.filter((x) => x !== id),
+    error: null,
+  });
+
+export const loadingState = {
+  start: loadingStart,
+  error: loadingError,
+  finish: loadingFinish,
+};
+
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_findFiles"><details>
+<summary>Tool use: **copilot_findFiles**</summary>
+
+Searched for files matching `**/src/app/shared/index.ts`, no matches
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `deal.model.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `tsconfig.json`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_findTextInFiles"><details>
+<summary>Tool use: **copilot_findTextInFiles**</summary>
+
+Searched for text `dealId` (`**/src/app/core/model/api.model.ts`), 9 results
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `deal-list.ts`, lines 1 to 40
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_findTextInFiles"><details>
+<summary>Tool use: **copilot_findTextInFiles**</summary>
+
+Searched for text `Task: {` (`**/src/app/core/model/api.model.ts`), 1 result
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `api.model.ts`, lines 580 to 610
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_multiReplaceString"><details>
+<summary>Tool use: **copilot_multiReplaceString**</summary>
+
+Multi-Replace String in Files
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deal.model.ts**</summary>
+
+@@ lines 5-5 @@
+
+```
+dealId: string;
+  readonly 
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 4 todos
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deal.mapper.ts**</summary>
+
+@@ lines 43-45 @@
+
+```
+// API task responses never carry `dealId` — it's known from the request path, not the payload.
+export function toDomainTask(apiTask: ApiTask, dealId: string): DealTask {
+  return {
+    id: apiTask.id ?? '',
+    dealId
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now update  call sites to pass  into : 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals-api.ts**</summary>
+
+@@ lines 43-55 @@
+
+```
+
+      .get<ApiTask[]>(`/deals/${dealId}/tasks`)
+      .pipe(map((tasks) => tasks.map((task) => toDomainTask(task, dealId))));
+  }
+
+  addTask(dealId: string, draft: TaskDraft): Observable<DealTask> {
+    return this.http
+      .post<ApiTask>(`/deals/${dealId}/tasks`, toTaskCreateRequest(draft))
+      .pipe(map((task) => toDomainTask(task, dealId)));
+  }
+
+  updateTask(dealId: string, taskId: string, patch: Partial<DealTask>): Observable<DealTask> {
+    return this.http
+      .patch<ApiTask>(`/deals/${dealId}/tasks/${taskId}`, toTaskUpdateRequest(patch))
+      .pipe(map((task) => toDomainTask(task, dealId)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_findTextInFiles"><details>
+<summary>Tool use: **copilot_findTextInFiles**</summary>
+
+Searched for text `toDomainTask`, 37 results
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Good — only `src` files matter (ai-sessions logs are ignored per `AGENTS.md`). No spec files reference  directly. Now let's write the `DealsStore`: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `deals-api.spec.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now creating the store file: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_createFile"><details>
+<summary>Tool use: **copilot_createFile**</summary>
+
+Created `deals.store.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals.store.ts**</summary>
+
+@@ lines 1-1 @@
+
+```
+import { computed, inject } from '@angular/core';
+import { EMPTY, filter, mergeMap, pipe, switchMap, tap } from 'rxjs';
+import { tapResponse } from '@ngrx/operators';
+import { patchState, signalStore, type, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import {
+  addEntity,
+  entityConfig,
+  removeEntity,
+  setAllEntities,
+  updateEntity,
+  upsertEntity,
+  withEntities,
+} from '@ngrx/signals/entities';
+import { loadingState, withLoadingState } from '@shared/state/with-loading-state';
+import { DealsApi } from '../data/deals-api';
+import { TaskDraft } from '../data/deal.mapper';
+import { Deal, DealTask } from '../models/deal.model';
+
+const dealConfig = entityConfig({ entity: type<Deal>(), collection: 'deal' });
+const taskConfig = entityConfig({ entity: type<DealTask>(), collection: 'task' });
+
+export const DealsStore = signalStore(
+  withState({
+    filterText: '',
+    selectedDealId: null as string | null,
+  }),
+  withEntities(dealConfig),
+  withEntities(taskConfig),
+  withLoadingState(),
+  withComputed((store) => ({
+    selectedDeal: computed(() => {
+      const id = store.selectedDealId();
+      return id ? store.dealEntityMap()[id] : undefined;
+    }),
+    tasksForSelectedDeal: computed(() =>
+      store.taskEntities().filter((task) => task.dealId === store.selectedDealId()),
+    ),
+  })),
+  withMethods((store, dealsApi = inject(DealsApi)) => ({
+    // switch: latest wins — a stale filter result can't replace a newer search
+    loadDeals: rxMethod<string>(
+      pipe(
+        tap(() => patchState(store, loadingState.start('deals-list'))),
+        switchMap((filterText) =>
+          dealsApi.searchDeals(filterText).pipe(
+            tapResponse({
+              next: (deals) => patchState(store, setAllEntities(deals, dealConfig), loadingState.finish('deals-list')),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish('deals-list')),
+            }),
+          ),
+        ),
+      ),
+    ),
+
+    // switch: latest wins — selecting a new deal cancels a stale in-flight fetch
+    loadDeal: rxMethod<string | null>(
+      pipe(
+        filter((id): id is string => !!id),
+        tap((id) => patchState(store, loadingState.start(`deal:${id}`))),
+        switchMap((id) =>
+          dealsApi.getDeal(id).pipe(
+            tapResponse({
+              next: (deal) => patchState(store, upsertEntity(deal, dealConfig), loadingState.finish(`deal:${id}`)),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish(`deal:${id}`)),
+            }),
+          ),
+        ),
+      ),
+    ),
+
+    loadTasks: rxMethod<string | null>(
+      pipe(
+        filter((id): id is string => !!id),
+        tap((id) => patchState(store, loadingState.start(`tasks:${id}`))),
+        switchMap((dealId) =>
+          dealsApi.getTasks(dealId).pipe(
+            tapResponse({
+              next: (tasks) =>
+                patchState(store, setAllEntities(tasks, taskConfig), loadingState.finish(`tasks:${dealId}`)),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish(`tasks:${dealId}`)),
+            }),
+          ),
+        ),
+      ),
+    ),
+
+    selectDeal(id: string): void {
+      patchState(store, { selectedDealId: id });
+    },
+
+    onFilterInput(filterText: string): void {
+      patchState(store, { filterText });
+    },
+
+    // exhaust: ignore re-trigger while a save for the selected deal is already in flight
+    save: rxMethod<Partial<Deal>>(
+      pipe(
+        filter(() => {
+          const dealId = store.selectedDealId();
+          return !!dealId && !store.inFlightIds().includes(`save:${dealId}`);
+        }),
+        mergeMap((patch) => {
+          const dealId = store.selectedDealId()!;
+          patchState(store, loadingState.start(`save:${dealId}`));
+          return dealsApi.updateDeal(dealId, patch).pipe(
+            tapResponse({
+              next: (deal) =>
+                patchState(
+                  store,
+                  updateEntity({ id: deal.id, changes: deal }, dealConfig),
+                  loadingState.finish(`save:${dealId}`),
+                ),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish(`save:${dealId}`)),
+            }),
+          );
+        }),
+      ),
+    ),
+
+    // exhaust: ignore re-trigger while an add is already in flight for the selected deal
+    addTask: rxMethod<TaskDraft>(
+      pipe(
+        filter(() => {
+          const dealId = store.selectedDealId();
+          return !!dealId && !store.inFlightIds().includes(`task:add:${dealId}`);
+        }),
+        mergeMap((draft) => {
+          const dealId = store.selectedDealId()!;
+          patchState(store, loadingState.start(`task:add:${dealId}`));
+          return dealsApi.addTask(dealId, draft).pipe(
+            tapResponse({
+              next: (task) =>
+                patchState(store, addEntity(task, taskConfig), loadingState.finish(`task:add:${dealId}`)),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish(`task:add:${dealId}`)),
+            }),
+          );
+        }),
+      ),
+    ),
+
+    // per-id: independent tasks may toggle concurrently, same task can't double-fire
+    toggleTask: rxMethod<string>(
+      pipe(
+        filter((id) => !!store.selectedDealId() && !store.inFlightIds().includes(`task:${id}`)),
+        mergeMap((id) => {
+          const dealId = store.selectedDealId()!;
+          const task = store.taskEntityMap()[id];
+          if (!task) return EMPTY;
+
+          patchState(store, loadingState.start(`task:${id}`));
+          return dealsApi.updateTask(dealId, id, { done: !task.done }).pipe(
+            tapResponse({
+              next: (updated) =>
+                patchState(store, updateEntity({ id, changes: updated }, taskConfig), loadingState.finish(`task:${id}`)),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish(`task:${id}`)),
+            }),
+          );
+        }),
+      ),
+    ),
+
+    // per-id: independent tasks may delete concurrently, same task can't double-fire
+    deleteTask: rxMethod<string>(
+      pipe(
+        filter((id) => !!store.selectedDealId() && !store.inFlightIds().includes(`task:${id}`)),
+        mergeMap((id) => {
+          const dealId = store.selectedDealId()!;
+          patchState(store, loadingState.start(`task:${id}`));
+          return dealsApi.deleteTask(dealId, id).pipe(
+            tapResponse({
+              next: () => patchState(store, removeEntity(id, taskConfig), loadingState.finish(`task:${id}`)),
+              error: (error: Error) =>
+                patchState(store, loadingState.error(error), loadingState.finish(`task:${id}`)),
+            }),
+          );
+        }),
+      ),
+    ),
+  })),
+  withHooks({
+    onInit(store) {
+      store.loadDeals(store.filterText);
+      store.loadDeal(store.selectedDealId);
+      store.loadTasks(store.selectedDealId);
+    },
+  }),
+);
+
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_getErrors"><details>
+<summary>Tool use: **copilot_getErrors**</summary>
+
+Checked `deals.store.ts`, `with-loading-state.ts`, 4 problems found
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `deals.store.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Fixing the  multi-updater type collisions (split into separate calls) and the readonly-array overload mismatch (spread into mutable arrays): 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_multiReplaceString"><details>
+<summary>Tool use: **copilot_multiReplaceString**</summary>
+
+Multi-Replace String in Files
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Completed: *Install @ngrx/signals and @ngrx/operators* (1/5)
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals.store.ts**</summary>
+
+@@ lines 159-162 @@
+
+```
+ {
+                patchState(store, updateEntity({ id, changes: updated }, taskConfig));
+                patchState(store, loadingState.finish(`task:${id}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`task:${id}`));
+              }
+```
+
+@@ lines 137-140 @@
+
+```
+ {
+                patchState(store, addEntity(task, taskConfig));
+                patchState(store, loadingState.finish(`task:add:${dealId}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`task:add:${dealId}`));
+              }
+```
+
+@@ lines 111-118 @@
+
+```
+ {
+                patchState(store, updateEntity({ id: deal.id, changes: deal }, dealConfig));
+                patchState(store, loadingState.finish(`save:${dealId}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`save:${dealId}`));
+              }
+```
+
+@@ lines 81-84 @@
+
+```
+ {
+                patchState(store, setAllEntities([...tasks], taskConfig));
+                patchState(store, loadingState.finish(`tasks:${dealId}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`tasks:${dealId}`));
+              }
+```
+
+@@ lines 65-67 @@
+
+```
+{
+                patchState(store, upsertEntity(deal, dealConfig));
+                patchState(store, loadingState.finish(`deal:${id}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`deal:${id}`));
+              }
+```
+
+@@ lines 48-50 @@
+
+```
+{
+                patchState(store, setAllEntities([...deals], dealConfig));
+                patchState(store, loadingState.finish('deals-list'));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish('deals-list'));
+              }
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now fix the remaining  combined patchState call: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals.store.ts**</summary>
+
+@@ lines 200-202 @@
+
+```
+{
+                patchState(store, removeEntity(id, taskConfig));
+                patchState(store, loadingState.finish(`task:${id}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`task:${id}`));
+              }
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_getErrors"><details>
+<summary>Tool use: **copilot_getErrors**</summary>
+
+Checked `deals.store.ts`, no problems found
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Store compiles clean. Now wiring it into : 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `deals-page.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_createFile"><details>
+<summary>Tool use: **copilot_createFile**</summary>
+
+Created `deals-page.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals-page.ts**</summary>
+
+@@ lines 1-109 @@
+
+```
+ ChangeDetectionStrategy, Component, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatFormField, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { DealsStore } from '../../state/deals.store';
+import { DealList } from '../../components/deal-list/deal-list';
+import { DealView } from '../../components/deal-view/deal-view';
+import {
+  DealEditForm,
+  IMayHaveUnsavedChanges,
+} from '../../components/deal-edit-form/deal-edit-form';
+import { Deal } from '../../models/deal.model';
+import { NeverPipe } from '@shared/pipes/never-pipe';
+
+@Component({
+  imports: [
+    DealList,
+    DealView,
+    DealEditForm,
+    MatButton,
+    MatFormField,
+    MatPrefix,
+    MatInput,
+    MatIcon,
+    MatProgressSpinner,
+    MatCard,
+    MatCardContent,
+    NeverPipe,
+  ],
+  selector: 'app-deals-page',
+  styles: ``,
+  templateUrl: './deals-page.html',
+  providers: [DealsStore],
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class DealsPage {
+  private readonly router = inject(Router);
+
+  protected readonly store = inject(DealsStore);
+
+  // Bound automatically from the ':id' route param via withComponentInputBinding().
+  readonly id = input<string>('1');
+
+  protected readonly displayMode = signal<'edit' | 'view'>('view');
+
+  protected readonly dealsListLoading = this.store.selectLoadingById(() => 'deals-list');
+  protected readonly dealLoading = this.store.selectLoadingById(() => `deal:${this.id()}`);
+  protected readonly saveLoading = this.store.selectLoadingById(() => `save:${this.id()}`);
+
+  // Capability / Role
+  editorRef = viewChild(IMayHaveUnsavedChanges);
+
+  constructor() {
+    // Route :id drives the store's selected deal (single obvious trigger owner).
+    effect(() => this.store.selectDeal(this.id()));
+  }
+
+  saveDeal(deal: Deal): void {
+    this.store.save(deal);
+    this.displayMode.set('view');
+  }
+
+  protected onFilterInput(value: string): void {
+    this.store.onFilterInput(value);
+  }
+
+  protected selectDeal(id: string): void {
+    if (this.editorRef()?.hasUnsavedChanges()) return;
+
+    this.displayMode.set('view');
+    this.router.navigate(['/deals', id]);
+  }
+
+  protected startEdit(): void {
+    this.displayMode.set('edit
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now updating the template to match — remove "New Deal"/create mode, use , , and the page-level loading selectors: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals-page.html**</summary>
+
+@@ lines 4-70 @@
+
+```
+</header>
+
+  <div ngModelGroup="extras">
+    <input type="hidden" ngModel value="Banana" name="tajne" />
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
+    <aside class="flex flex-col gap-4">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+          matInput
+          placeholder="Filter deals..."
+          [value]="store.filterText()"
+          (input)="onFilterInput($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      @if (dealsListLoading()) {
+        <div class="flex justify-center">
+          <mat-progress-spinner diameter="32" mode="indeterminate" />
+        </div>
+      } @else if (store.selectError()) {
+        <p class="text-body-medium text-error">Couldn't load deals. Please try again.</p>
+      } @else if (store.dealEntities().length === 0) {
+        <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
+      } @else {
+        <app-deal-list
+          [deals]="store.dealEntities()"
+          [selectedId]="id()"
+          (dealSelected)="selectDeal($event)"
+        />
+      }
+    </aside>
+
+    <section>
+      @let mode = displayMode();
+
+      @if (mode == 'view') {
+        @if (store.selectedDeal(); as deal) {
+          <app-deal-view [deal]="deal" (edit)="startEdit()" />
+        } @else if (dealLoading()) {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading deal…
+            </mat-card-content>
+          </mat-card>
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Select a deal to view its details.
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else if (mode == 'edit') {
+        @if (store.selectedDeal(); as deal) {
+          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cancelled)="cancelEdit()" />
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading Form ...
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else {
+        {{ mode | never: 'Invalid mode' }}
+      }
+    </section>
+  </div>
+</div>
+
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_getErrors"><details>
+<summary>Tool use: **copilot_getErrors**</summary>
+
+Checked `deals-page.ts`, `deals-page.html`, `deals-api.ts`, `deal.mapper.ts`, `deal.model.ts`, no problems found
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Updated todo list
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_findTextInFiles"><details>
+<summary>Tool use: **copilot_findTextInFiles**</summary>
+
+Searched for text `MOCK_DEALS`, 62 results
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
+<summary>Tool use: **copilot_readFile**</summary>
+
+Read `deals-page.spec.ts`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="run_in_terminal"><details>
+<summary>Tool use: **run_in_terminal**</summary>
+
+Running ` npx ng test --watch=false --include='\*\*/deals/\*\*/\*.spec.ts' 2>&1 | tail -100`
+</details></tool-use>

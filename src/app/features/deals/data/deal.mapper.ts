@@ -40,9 +40,11 @@ export function toDealUpdateRequest(patch: Partial<Deal>): ApiDealUpdateRequest 
   return request;
 }
 
-export function toDomainTask(apiTask: ApiTask): DealTask {
+// API task responses never carry `dealId` — it's known from the request path, not the payload.
+export function toDomainTask(apiTask: ApiTask, dealId: string): DealTask {
   return {
     id: apiTask.id ?? '',
+    dealId,
     title: apiTask.title ?? '',
     priority: apiTask.priority ?? 'medium',
     done: apiTask.completed ?? false,

@@ -40,19 +40,21 @@ export class DealsApi {
   }
 
   getTasks(dealId: string): Observable<readonly DealTask[]> {
-    return this.http.get<ApiTask[]>(`/deals/${dealId}/tasks`).pipe(map((tasks) => tasks.map(toDomainTask)));
+    return this.http
+      .get<ApiTask[]>(`/deals/${dealId}/tasks`)
+      .pipe(map((tasks) => tasks.map((task) => toDomainTask(task, dealId))));
   }
 
   addTask(dealId: string, draft: TaskDraft): Observable<DealTask> {
     return this.http
       .post<ApiTask>(`/deals/${dealId}/tasks`, toTaskCreateRequest(draft))
-      .pipe(map(toDomainTask));
+      .pipe(map((task) => toDomainTask(task, dealId)));
   }
 
   updateTask(dealId: string, taskId: string, patch: Partial<DealTask>): Observable<DealTask> {
     return this.http
       .patch<ApiTask>(`/deals/${dealId}/tasks/${taskId}`, toTaskUpdateRequest(patch))
-      .pipe(map(toDomainTask));
+      .pipe(map((task) => toDomainTask(task, dealId)));
   }
 
   deleteTask(dealId: string, taskId: string): Observable<void> {

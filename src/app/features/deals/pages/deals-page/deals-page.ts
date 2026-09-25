@@ -1,16 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  resource,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -18,8 +6,7 @@ import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatCard, MatCardContent } from '@angular/material/card';
-import { DealsApi } from '../../data/deals-api';
-import { MOCK_DEALS } from '../../data/mock-deals';
+import { DealsStore } from '../../state/deals.store';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
 import {
@@ -42,57 +29,44 @@ import { NeverPipe } from '@shared/pipes/never-pipe';
     MatProgressSpinner,
     MatCard,
     MatCardContent,
-    NeverPipe
+    NeverPipe,
   ],
   selector: 'app-deals-page',
   styles: ``,
   templateUrl: './deals-page.html',
-
+  providers: [DealsStore],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DealsPage {
-  private readonly dealsApi = inject(DealsApi);
   private readonly router = inject(Router);
+
+  protected readonly store = inject(DealsStore);
 
   // Bound automatically from the ':id' route param via withComponentInputBinding().
   readonly id = input<string>('1');
 
-  // readonly deals = signal<ReadonlyArray<Deal>>(MOCK_DEALS);
-  readonly deals = signal(MOCK_DEALS);
+  protected readonly displayMode = signal<'edit' | 'view'>('view');
 
-  // deal = signal<Deal>(MOCK_DEALS[0]);
-  selectedDeal = signal<Deal | undefined>(undefined);
-
-  protected readonly filterText = signal('');
-  protected readonly displayMode = signal<'edit' | 'view' | 'create'>('view');
-
-  protected readonly dealsResource = rxResource({
-    defaultValue: [],
-    params: () => this.filterText(), // computed
-    stream: ({ params }) => this.dealsApi.searchDeals(params),
-  });
-
-  protected readonly dealResource = resource({
-    params: () => this.id(),
-    loader: async ({ params: id }) => this.dealsResource.value().find((deal) => deal.id === id),
-  });
-
-  saveDeal(deal: Deal) {
-    this.deals.update((deals) => deals.map((d) => (d.id == deal.id ? deal : d)));
-  }
-
-  createDeal(draft: Omit<Deal, 'id'>) {
-    const deal: Deal = { id: crypto.randomUUID(), ...draft };
-
-    this.deals.update((deals) => [...deals, deal]); // same reference - noop
-  }
-
-  protected onFilterInput(value: string): void {
-    this.filterText.set(value);
-  }
+  protected readonly dealsListLoading = this.store.selectLoadingById(() => 'deals-list');
+  protected readonly dealLoading = this.store.selectLoadingById(() => `deal:${this.id()}`);
+  protected readonly saveLoading = this.store.selectLoadingById(() => `save:${this.id()}`);
 
   // Capability / Role
   editorRef = viewChild(IMayHaveUnsavedChanges);
+
+  constructor() {
+    // Route :id drives the store's selected deal (single obvious trigger owner).
+    effect(() => this.store.selectDeal(this.id()));
+  }
+
+  saveDeal(deal: Deal): void {
+    this.store.save(deal);
+    this.displayMode.set('view');
+  }
+
+  protected onFilterInput(value: string): void {
+    this.store.onFilterInput(value);
+  }
 
   protected selectDeal(id: string): void {
     if (this.editorRef()?.hasUnsavedChanges()) return;
@@ -103,10 +77,6 @@ export class DealsPage {
 
   protected startEdit(): void {
     this.displayMode.set('edit');
-  }
-
-  protected startNewDeal(): void {
-    this.displayMode.set('create');
   }
 
   protected cancelEdit(): void {

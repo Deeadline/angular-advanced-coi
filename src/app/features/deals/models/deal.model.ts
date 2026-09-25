@@ -2,6 +2,7 @@ export type DealStage = 'new' | 'proposal' | 'negotiation' | 'closed-won' | 'clo
 
 export interface DealTask {
   readonly id: string;
+  readonly dealId: string;
   readonly title: string;
   readonly priority: 'low' | 'medium' | 'high';
   readonly done: boolean;
