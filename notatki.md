@@ -47,3 +47,6 @@ https://www.typographymaster.com/tools/vertical-rhythm
 https://en.wikipedia.org/wiki/Persistent_data_structure
 
 https://immerjs.github.io/immer/
+
+# CQS - set or get, not both - state is not always immidiately
+https://en.wikipedia.org/wiki/Command%E2%80%93query_separation
