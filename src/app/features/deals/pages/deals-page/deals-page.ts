@@ -74,6 +74,7 @@ export class DealsPage {
     //   }
     // }
     
+    // ????? 
   }
 
   createDeal(draft: Omit<Deal, 'id'>) {
@@ -82,7 +83,10 @@ export class DealsPage {
     // this.deals().push(deal); // mutation
 
     // this.deals.set(this.deals()); // same reference - noop
-    // this.deals.update((deals) => deals); // same reference - noop
+    // this.deals.update((deals) => {
+    //   deals.push(deal); // mutation
+    //   return deals;
+    // }); // same reference - noop
 
     this.deals.update((deals) => [...deals, deal]); // same reference - noop
   }

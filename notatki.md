@@ -42,3 +42,6 @@ https://www.typographymaster.com/tools/vertical-rhythm
     margin-bottom: calc(var(--spacing) * 5) /* 1.25rem = 20px */;
 }
 ```
+
+# Immutable signal value references
+https://en.wikipedia.org/wiki/Persistent_data_structure
