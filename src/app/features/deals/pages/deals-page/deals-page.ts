@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatCard, MatCardContent } from '@angular/material/card';
-import { DealsStore } from '../../state/deals.store';
+import { DealsStore, partialStore, useDealsFiltered } from '../../state/deals.store';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
 import {
@@ -42,13 +42,26 @@ import { NeverPipe } from '@shared/pipes/never-pipe';
   selector: 'app-deals-page',
   styles: ``,
   templateUrl: './deals-page.html',
-  providers: [DealsStore],
+  providers: [
+    DealsStore,
+    {
+      provide: partialStore,
+      useExisting: DealsStore,
+    },
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DealsPage {
   private readonly router = inject(Router);
 
   protected readonly store = inject(DealsStore);
+  protected readonly partialStore2 = inject(partialStore);
+
+  filtered = useDealsFiltered() // Hello React Hooks!
+
+  // filteredDeals = useFilteredDeqlas // () => inject(Store)
+
+  // filteredDeals = selectFilteredDeals(filter(), store())
 
   // Bound automatically from the ':id' route param via withComponentInputBinding().
   readonly id = input<string>('1');
@@ -68,8 +81,8 @@ export class DealsPage {
     // effect(() => this.store.selectDeal(this.id()));
     // this.store.selectDeal(() => this.id())
 
-    // 
-    this.store.selectDeal(this.id);
+    //
+    this.store.selectDeal(this.id /* {injector:} */);
   }
 
   saveDeal(deal: Deal): void {

@@ -3921,3 +3921,294 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Running ` npx ng test --watch=false --include='\*\*/deals/\*\*/\*.spec.ts' 2>&1 | tail -100`
 </details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Fixing the  multi-updater type collisions (split into separate calls) and the readonly-array overload mismatch (spread into mutable arrays): 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals.store.ts**</summary>
+
+@@ lines 159-162 @@
+
+```
+ {
+                patchState(store, updateEntity({ id, changes: updated }, taskConfig));
+                patchState(store, loadingState.finish(`task:${id}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`task:${id}`));
+              }
+```
+
+@@ lines 137-140 @@
+
+```
+ {
+                patchState(store, addEntity(task, taskConfig));
+                patchState(store, loadingState.finish(`task:add:${dealId}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`task:add:${dealId}`));
+              }
+```
+
+@@ lines 111-118 @@
+
+```
+ {
+                patchState(store, updateEntity({ id: deal.id, changes: deal }, dealConfig));
+                patchState(store, loadingState.finish(`save:${dealId}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`save:${dealId}`));
+              }
+```
+
+@@ lines 81-84 @@
+
+```
+ {
+                patchState(store, setAllEntities([...tasks], taskConfig));
+                patchState(store, loadingState.finish(`tasks:${dealId}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`tasks:${dealId}`));
+              }
+```
+
+@@ lines 65-67 @@
+
+```
+{
+                patchState(store, upsertEntity(deal, dealConfig));
+                patchState(store, loadingState.finish(`deal:${id}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`deal:${id}`));
+              }
+```
+
+@@ lines 48-50 @@
+
+```
+{
+                patchState(store, setAllEntities([...deals], dealConfig));
+                patchState(store, loadingState.finish('deals-list'));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish('deals-list'));
+              }
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now fix the remaining  combined patchState call: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals.store.ts**</summary>
+
+@@ lines 200-202 @@
+
+```
+{
+                patchState(store, removeEntity(id, taskConfig));
+                patchState(store, loadingState.finish(`task:${id}`));
+              },
+              error: (error: Error) => {
+                patchState(store, loadingState.error(error));
+                patchState(store, loadingState.finish(`task:${id}`));
+              }
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Store compiles clean. Now wiring it into : 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals-page.ts**</summary>
+
+@@ lines 1-109 @@
+
+```
+ ChangeDetectionStrategy, Component, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatFormField, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { DealsStore } from '../../state/deals.store';
+import { DealList } from '../../components/deal-list/deal-list';
+import { DealView } from '../../components/deal-view/deal-view';
+import {
+  DealEditForm,
+  IMayHaveUnsavedChanges,
+} from '../../components/deal-edit-form/deal-edit-form';
+import { Deal } from '../../models/deal.model';
+import { NeverPipe } from '@shared/pipes/never-pipe';
+
+@Component({
+  imports: [
+    DealList,
+    DealView,
+    DealEditForm,
+    MatButton,
+    MatFormField,
+    MatPrefix,
+    MatInput,
+    MatIcon,
+    MatProgressSpinner,
+    MatCard,
+    MatCardContent,
+    NeverPipe,
+  ],
+  selector: 'app-deals-page',
+  styles: ``,
+  templateUrl: './deals-page.html',
+  providers: [DealsStore],
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class DealsPage {
+  private readonly router = inject(Router);
+
+  protected readonly store = inject(DealsStore);
+
+  // Bound automatically from the ':id' route param via withComponentInputBinding().
+  readonly id = input<string>('1');
+
+  protected readonly displayMode = signal<'edit' | 'view'>('view');
+
+  protected readonly dealsListLoading = this.store.selectLoadingById(() => 'deals-list');
+  protected readonly dealLoading = this.store.selectLoadingById(() => `deal:${this.id()}`);
+  protected readonly saveLoading = this.store.selectLoadingById(() => `save:${this.id()}`);
+
+  // Capability / Role
+  editorRef = viewChild(IMayHaveUnsavedChanges);
+
+  constructor() {
+    // Route :id drives the store's selected deal (single obvious trigger owner).
+    effect(() => this.store.selectDeal(this.id()));
+  }
+
+  saveDeal(deal: Deal): void {
+    this.store.save(deal);
+    this.displayMode.set('view');
+  }
+
+  protected onFilterInput(value: string): void {
+    this.store.onFilterInput(value);
+  }
+
+  protected selectDeal(id: string): void {
+    if (this.editorRef()?.hasUnsavedChanges()) return;
+
+    this.displayMode.set('view');
+    this.router.navigate(['/deals', id]);
+  }
+
+  protected startEdit(): void {
+    this.displayMode.set('edit
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Now updating the template to match — remove "New Deal"/create mode, use , , and the page-level loading selectors: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **deals-page.html**</summary>
+
+@@ lines 4-70 @@
+
+```
+</header>
+
+  <div ngModelGroup="extras">
+    <input type="hidden" ngModel value="Banana" name="tajne" />
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
+    <aside class="flex flex-col gap-4">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+          matInput
+          placeholder="Filter deals..."
+          [value]="store.filterText()"
+          (input)="onFilterInput($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      @if (dealsListLoading()) {
+        <div class="flex justify-center">
+          <mat-progress-spinner diameter="32" mode="indeterminate" />
+        </div>
+      } @else if (store.selectError()) {
+        <p class="text-body-medium text-error">Couldn't load deals. Please try again.</p>
+      } @else if (store.dealEntities().length === 0) {
+        <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
+      } @else {
+        <app-deal-list
+          [deals]="store.dealEntities()"
+          [selectedId]="id()"
+          (dealSelected)="selectDeal($event)"
+        />
+      }
+    </aside>
+
+    <section>
+      @let mode = displayMode();
+
+      @if (mode == 'view') {
+        @if (store.selectedDeal(); as deal) {
+          <app-deal-view [deal]="deal" (edit)="startEdit()" />
+        } @else if (dealLoading()) {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading deal…
+            </mat-card-content>
+          </mat-card>
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Select a deal to view its details.
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else if (mode == 'edit') {
+        @if (store.selectedDeal(); as deal) {
+          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cancelled)="cancelEdit()" />
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading Form ...
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else {
+        {{ mode | never: 'Invalid mode' }}
+      }
+    </section>
+  </div>
+</div>
+
+```
+</details></tool-use>

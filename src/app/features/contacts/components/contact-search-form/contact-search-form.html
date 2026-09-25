@@ -18,15 +18,16 @@
   </button>
 
   @if (advancedOpen()) {
-    <!-- 🚧 Placeholder panel — inputs are not wired to real filtering yet -->
+    <!-- 🚧 Placeholder — backend only supports the basic `q` search today; Apply Filters emits for a future consumer. -->
     <div class="grid grid-cols-1 gap-4 rounded-medium border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-3">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Company</mat-label>
-        <input matInput placeholder="Filter by company" />
+        <input matInput [formField]="advancedForm.company" placeholder="Filter by company" />
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Status</mat-label>
-        <mat-select>
+        <mat-select [formField]="advancedForm.status">
+          <mat-option value="">Any status</mat-option>
           <mat-option value="lead">Lead</mat-option>
           <mat-option value="prospect">Prospect</mat-option>
           <mat-option value="customer">Customer</mat-option>
@@ -35,29 +36,44 @@
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Email</mat-label>
-        <input matInput placeholder="Filter by email" />
+        <input matInput [formField]="advancedForm.email" placeholder="Filter by email" />
+        @if (advancedForm.email().touched() && advancedForm.email().invalid()) {
+          <mat-error>{{ advancedForm.email().errors()[0].message }}</mat-error>
+        }
       </mat-form-field>
 
-      <div class="flex flex-col gap-4 sm:col-span-3 sm:flex-row">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
-          <mat-label>Field</mat-label>
-          <mat-select>
-            @for (field of advancedFields; track field) {
-              <mat-option [value]="field">{{ field }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
-          <mat-label>Value</mat-label>
-          <input matInput placeholder="Enter value…" />
-        </mat-form-field>
+      <div class="flex flex-col gap-4 sm:col-span-3">
+        @for (row of advancedForm.filters; track row; let i = $index) {
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+              <mat-label>Field</mat-label>
+              <mat-select [formField]="row.field">
+                @for (fieldName of advancedFields; track fieldName) {
+                  <mat-option [value]="fieldName">{{ fieldName }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+              <mat-label>Value</mat-label>
+              <input matInput [formField]="row.value" placeholder="Enter value…" />
+              @if (row.value().touched() && row.value().invalid()) {
+                <mat-error>{{ row.value().errors()[0].message }}</mat-error>
+              }
+            </mat-form-field>
+            <button matIconButton type="button" aria-label="Remove filter" (click)="removeFilter(i)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
       </div>
 
       <div class="flex items-center justify-between sm:col-span-3">
-        <button matButton="text" type="button">Add Filter</button>
+        <button matButton="text" type="button" (click)="addFilter()">Add Filter</button>
         <div class="flex gap-2">
-          <button matButton="text" type="button">Clear All</button>
-          <button matButton="filled" type="button">Apply Filters</button>
+          <button matButton="text" type="button" (click)="clearAdvanced()">Clear All</button>
+          <button matButton="filled" type="button" [disabled]="advancedForm().invalid()" (click)="applyAdvanced()">
+            Apply Filters
+          </button>
         </div>
       </div>
     </div>

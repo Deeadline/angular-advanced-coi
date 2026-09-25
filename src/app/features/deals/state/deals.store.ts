@@ -1,7 +1,16 @@
-import { computed, inject } from '@angular/core';
+import { computed, inject, InjectionToken, Signal } from '@angular/core';
 import { EMPTY, filter, mergeMap, pipe, switchMap, tap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
-import { patchState, signalMethod, signalStore, type, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalMethod,
+  signalStore,
+  type,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
   addEntity,
@@ -27,7 +36,7 @@ export const DealsStore = signalStore(
   }),
   withEntities(dealConfig),
   withEntities(taskConfig),
-  
+
   withLoadingState({}), // Plugin / Directive
 
   withComputed((store) => ({
@@ -222,3 +231,16 @@ export const DealsStore = signalStore(
     },
   }),
 );
+
+const dealsSelector = (state: { dealEntities: Signal<Deal[]> }) => {
+  return state.dealEntities().filter(() => true);
+};
+
+export const useDealsFiltered = () => {
+  const store = inject(DealsStore);
+
+  return dealsSelector(store);
+};
+
+// Partial Store Visibility
+export const partialStore = new InjectionToken<{ dealEntities: Signal<Deal[]> }>('partial Store');
