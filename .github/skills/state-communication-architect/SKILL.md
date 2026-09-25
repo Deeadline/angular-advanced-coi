@@ -133,3 +133,54 @@ persistence requirements
 Repository code is also input.
 
 Do not ask the user questions that can be answered by inspecting existing code.
+
+---
+
+# 2. Create a Responsibility Map
+
+Before selecting mechanisms identify responsibilities.
+
+Example:
+
+```text
+OrderDetailsPage
+│
+├── loads order
+├── owns selected order id
+├── coordinates save
+└── decides navigation protection
+
+OrderEditor
+│
+├── owns editable draft
+├── validates fields
+└── exposes "dirty" capability
+
+OrderSummary
+│
+└── displays immutable ViewModel
+
+SaveBar
+│
+├── displays save state
+└── requests save
+```
+
+Separate:
+
+```text
+DATA
+STATE
+DERIVED STATE
+COMMAND
+POLICY
+CONFIGURATION
+CAPABILITY
+SIDE EFFECT
+COMPOSITION
+PRESENTATION
+```
+
+One component/service does not need one category only, but unrelated responsibilities should not accumulate accidentally.
+
+---
