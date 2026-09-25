@@ -49,18 +49,26 @@ export class DealsPage {
   readonly deals = signal(MOCK_DEALS);
 
   // Sync, lazy - not computed until used, memoized, auto-tracks signals
-  readonly deal = computed(() => this.deals().find((d) => d.id == this.id()));
+  // readonly deal = computed(() => this.deals().find((d) => d.id == this.id()));
 
   // deal = signal<Deal>(MOCK_DEALS[0]);
-  // deal = signal<Deal | undefined>(undefined);
+  selectedDeal = signal<Deal | undefined>(undefined);
 
   // // "Constructor" effect - always runs, Async, Auto-Tracks signals, untracks on destroy
-  // _dealEffect = effect(() => {
-  //   const id = untracked(() => this.id());
+  _dealEffect = effect(() => {
+    // const id = untracked(() => this.id());
 
-  //   const deal = MOCK_DEALS.find((d) => d.id == this.id());
-  //   this.deal.set(deal);
-  // });
+    // const id = this.id();
+
+    this.id(); // track
+
+    // side effect:
+    setTimeout(() => {
+      const deal = MOCK_DEALS.find((d) => d.id == this.id());
+      // const deal = MOCK_DEALS.find((d) => d.id == id);
+      this.selectedDeal.set(deal);
+    }, 2000);
+  });
 
   constructor() {}
 
@@ -73,9 +81,9 @@ export class DealsPage {
     loader: ({ params }) => this.dealsApi.searchDeals(params),
   });
 
-  protected readonly selectedDeal = computed(() =>
-    this.dealsResource.value().find((deal) => deal.id === this.id()),
-  );
+  // protected readonly selectedDeal = computed(() =>
+  //   this.dealsResource.value().find((deal) => deal.id === this.id()),
+  // );
 
   protected onFilterInput(value: string): void {
     this.filterText.set(value);
