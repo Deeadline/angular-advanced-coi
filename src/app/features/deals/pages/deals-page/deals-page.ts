@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -17,7 +18,8 @@ import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatCard, MatCardContent } from '@angular/material/card';
-import { DealsApi, MOCK_DEALS } from '../../data/deals-api';
+import { DealsApi } from '../../data/deals-api';
+import { MOCK_DEALS } from '../../data/mock-deals';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
 import {
@@ -62,10 +64,10 @@ export class DealsPage {
   protected readonly filterText = signal('');
   protected readonly editMode = signal(true);
 
-  protected readonly dealsResource = resource({
+  protected readonly dealsResource = rxResource({
     defaultValue: [],
     params: () => this.filterText(), // computed
-    loader: ({ params }) => this.dealsApi.searchDeals(params), // effect promise
+    stream: ({ params }) => this.dealsApi.searchDeals(params),
   });
 
   // Resouce Chain: // Country -> Region -> City

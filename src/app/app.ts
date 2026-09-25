@@ -6,12 +6,7 @@ import { RouterOutlet } from '@angular/router';
   selector: 'app-root',
   styles: [],
   templateUrl: './app.html',
-  
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  title = signal('')
-
- 
+  title = signal('');
 }
-

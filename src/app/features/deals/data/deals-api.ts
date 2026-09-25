@@ -1,90 +1,61 @@
-import { Service } from '@angular/core';
-import { Deal } from '../models/deal.model';
+import { HttpClient } from '@angular/common/http';
+import { Service, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { components } from '../../../core/model/api.model';
+import { Deal, DealTask } from '../models/deal.model';
+import {
+  TaskDraft,
+  toDealUpdateRequest,
+  toDomainDeal,
+  toDomainTask,
+  toTaskCreateRequest,
+  toTaskUpdateRequest,
+} from './deal.mapper';
 
-// Simulates network latency so loading UI states are actually observable.
-const FAKE_LATENCY_MS = 400;
-
-// Flat mock dataset — covers: normal item, long text, missing optional field, closed/inactive item,
-// zero-value edge case, and repeated items for list rendering.
-export const MOCK_DEALS: readonly Deal[] = [
-  {
-    id: '1',
-    title: 'Enterprise License — Tech Solutions',
-    value: 48000,
-    stage: 'negotiation',
-    contact: 'Anna Kowalska',
-    description: 'Annual enterprise license for 50 seats. Awaiting legal review.',
-    isPublic: true,
-    tasks: [
-      { id: '1-1', title: 'Send revised proposal', priority: 'high', done: false, dueDate: '2026-03-15' },
-      { id: '1-2', title: 'Schedule call with legal', priority: 'medium', done: true, dueDate: '2026-03-10' },
-    ],
-  },
-  {
-    id: '2',
-    title: 'Pilot Program — DataFlow',
-    value: 12000,
-    stage: 'new',
-    contact: 'Marek Nowak',
-    description: 'Pilot rollout for 3 teams before expanding company-wide.',
-    isPublic: false,
-    tasks: [],
-  },
-  {
-    id: '3',
-    title: 'Design Workshop — Creative Studio Collective',
-    value: 5000,
-    stage: 'proposal',
-    contact: '',
-    description:
-      'Multi-day, on-site design workshop covering brand identity, design system foundations, ' +
-      'and a follow-up review session four weeks later. Scope still being scoped with the client.',
-    isPublic: true,
-    tasks: [{ id: '3-1', title: 'Confirm workshop dates', priority: 'medium', done: false }],
-  },
-  {
-    id: '4',
-    title: 'Renewal — BuildRight',
-    value: 24000,
-    stage: 'closed-lost',
-    contact: 'Piotr Zieliński',
-    description: 'Client decided not to renew after internal budget cuts.',
-    isPublic: false,
-    tasks: [],
-  },
-  {
-    id: '5',
-    title: 'Website Revamp — Northwind',
-    value: 0,
-    stage: 'closed-won',
-    contact: 'Ola Wiśniewska',
-    description: 'Scope reduced to zero after the client paused the initiative.',
-    isPublic: false,
-    tasks: [],
-  },
-  {
-    id: '6',
-    title: 'Onboarding — Vertex Analytics',
-    value: 8000,
-    stage: 'new',
-    contact: '',
-    description: 'Initial onboarding package for a newly signed account.',
-    isPublic: true,
-    tasks: [],
-  },
-];
+type ApiDeal = components['schemas']['Deal'];
+type ApiTask = components['schemas']['Task'];
+type PagingObjectDeal = components['schemas']['PagingObject_Deal'];
 
 @Service()
 export class DealsApi {
-  searchDeals(filterText: string): Promise<readonly Deal[]> {
+  private readonly http = inject(HttpClient);
+
+  searchDeals(filterText: string): Observable<readonly Deal[]> {
     const needle = filterText.trim().toLowerCase();
-    const results = needle
-      ? MOCK_DEALS.filter((deal) => deal.title.toLowerCase().includes(needle))
-      : MOCK_DEALS;
-    return this.delay(results);
+
+    // Server has no `q` param on GET /deals — filter client-side after mapping.
+    return this.http.get<PagingObjectDeal>('/deals').pipe(
+      map((res) => (res.items ?? []).map(toDomainDeal)),
+      map((deals) => (needle ? deals.filter((deal) => deal.title.toLowerCase().includes(needle)) : deals)),
+    );
   }
 
-  private delay<T>(value: T): Promise<T> {
-    return new Promise((resolve) => setTimeout(() => resolve(value), FAKE_LATENCY_MS));
+  getDeal(id: string): Observable<Deal> {
+    return this.http.get<ApiDeal>(`/deals/${id}`).pipe(map(toDomainDeal));
+  }
+
+  updateDeal(id: string, patch: Partial<Deal>): Observable<Deal> {
+    return this.http.put<ApiDeal>(`/deals/${id}`, toDealUpdateRequest(patch)).pipe(map(toDomainDeal));
+  }
+
+  getTasks(dealId: string): Observable<readonly DealTask[]> {
+    return this.http.get<ApiTask[]>(`/deals/${dealId}/tasks`).pipe(map((tasks) => tasks.map(toDomainTask)));
+  }
+
+  addTask(dealId: string, draft: TaskDraft): Observable<DealTask> {
+    return this.http
+      .post<ApiTask>(`/deals/${dealId}/tasks`, toTaskCreateRequest(draft))
+      .pipe(map(toDomainTask));
+  }
+
+  updateTask(dealId: string, taskId: string, patch: Partial<DealTask>): Observable<DealTask> {
+    return this.http
+      .patch<ApiTask>(`/deals/${dealId}/tasks/${taskId}`, toTaskUpdateRequest(patch))
+      .pipe(map(toDomainTask));
+  }
+
+  deleteTask(dealId: string, taskId: string): Observable<void> {
+    return this.http.delete<void>(`/deals/${dealId}/tasks/${taskId}`);
   }
 }
