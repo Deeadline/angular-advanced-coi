@@ -7,6 +7,7 @@ import {
   input,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -58,7 +59,7 @@ export class DealsPage {
   _dealEffect = effect(() => {
     // Signal.currentObserwator = this;
 
-    const id = untracked(() => this.id());
+    const id = untracked(() => this.id()); // read but not subscribe
 
     const deal = MOCK_DEALS.find((d) => d.id == this.id()); // effect tracks id()
     this.deal.set(deal); // notifty
