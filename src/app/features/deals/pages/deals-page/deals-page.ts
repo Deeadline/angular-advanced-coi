@@ -62,7 +62,7 @@ export class DealsPage {
   selectedDeal = signal<Deal | undefined>(undefined);
 
   protected readonly filterText = signal('');
-  protected readonly editMode = signal(true);
+  protected readonly displayMode = signal<'edit' | 'view' | 'create'>('view');
 
   protected readonly dealsResource = rxResource({
     defaultValue: [],
@@ -70,12 +70,9 @@ export class DealsPage {
     stream: ({ params }) => this.dealsApi.searchDeals(params),
   });
 
-  // Resouce Chain: // Country -> Region -> City
-
   protected readonly dealResource = resource({
     params: () => this.id(),
     loader: async ({ params: id }) => this.dealsResource.value().find((deal) => deal.id === id),
-    // equal: (a,b) => a.id == b.id
   });
 
   saveDeal(deal: Deal) {
@@ -92,28 +89,27 @@ export class DealsPage {
     this.filterText.set(value);
   }
 
-  // editorRef = viewChild(DealEditForm)
-
   // Capability / Role
   editorRef = viewChild(IMayHaveUnsavedChanges);
-  // dirtyChildren = injectChildrenWithUnsavedChanges()
 
   protected selectDeal(id: string): void {
     if (this.editorRef()?.hasUnsavedChanges()) return;
 
-    // this.editMode.set(false);
+    this.displayMode.set('view');
     this.router.navigate(['/deals', id]);
   }
 
   protected startEdit(): void {
-    this.editMode.set(true);
+    this.displayMode.set('edit');
   }
 
   protected startNewDeal(): void {
-    this.editMode.set(true);
+    this.displayMode.set('create');
   }
 
   protected cancelEdit(): void {
-    this.editMode.set(false);
+    this.displayMode.set('view');
   }
 }
+
+

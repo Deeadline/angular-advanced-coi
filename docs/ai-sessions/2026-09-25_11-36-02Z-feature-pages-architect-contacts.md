@@ -7416,10 +7416,77 @@ missing q param shows undefined in form
 
 _**Agent (copilot/claude-sonnet-5)**_
 
+<think><details><summary>Thought Process</summary>
+Build succeeds (grep on lint returned no `contacts` matches, meaning no lint errors there — exit code 1 is from `grep` finding nothing, not a build failure). Fix confirmed working.
+
+**Root cause**: Angular's `withComponentInputBinding()` uses `unmatchedInputBehavior: 'alwaysUndefined'` by default — when a query param is absent, it explicitly calls `setInput(name, undefined)`, which *overrides* the `input('')` default rather than leaving it untouched. I noted this in memory since [login-page.ts](src/app/features/auth/pages/login-page/login-page.ts) has the same latent bug (just invisible there because `error()` is only used in an `@if` truthy check).
+</details></think>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
 <tool-use data-tool-type="generic" data-tool-name="navigate_page"><details>
 <summary>Tool use: **navigate_page**</summary>
 
 Navigated to http://localhost:4200/contacts in `Browser`
+
+**Input:**
+
+- pageId: `8cdc3116-363d-4fc6-84cd-68e6eca0068a`
+- type: `url`
+- url: `http://localhost:4200/contacts`
+
+**Result:**
+
+```
+Result: {"_type":"Response","_guid":"response@3f7058c4cdbd286a7fabab740945683e"}
+Page Title: Sages
+URL: http://localhost:4200/contacts
+Snapshot: 
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: Sages CRM
+    - navigation [ref=e5]:
+      - link "Deals" [ref=e6] [cursor=pointer]:
+        - /url: /deals
+      - link "Contacts" [ref=e7] [cursor=pointer]:
+        - /url: /contacts
+  - generic [ref=e9]:
+    - banner [ref=e10]:
+      - heading "Contacts" [level=1] [ref=e11]
+    - generic [ref=e13]:
+      - generic [ref=e14]:
+        - generic [ref=e17]:
+          - img [ref=e19]: search
+          - textbox "Search contacts by name, email or company…" [ref=e21]: undefined
+        - button "Search" [ref=e22]:
+          - generic [ref=e23]: Search
+      - button "Advanced Search" [ref=e26]:
+        - generic [ref=e27]: Advanced Search
+    - generic [ref=e31]:
+      - link "Anna Kowalska Anna Kowalska Tech Solutions Sp. z o.o. anna.kowalska@example.com customer" [ref=e33] [cursor=pointer]:
+        - /url: /contacts/c1
+        - img "Anna Kowalska" [ref=e35]: AK
+        - generic [ref=e36]:
+          - paragraph [ref=e37]: Anna Kowalska
+          - paragraph [ref=e38]: Tech Solutions Sp. z o.o.
+          - paragraph [ref=e39]: anna.kowalska@example.com
+          - generic [ref=e44]: customer
+      - link "Marek Nowak Marek Nowak DataFlow Inc. marek.nowak@example.com lead" [ref=e46] [cursor=pointer]:
+        - /url: /contacts/c2
+        - img "Marek Nowak" [ref=e48]: MN
+        - generic [ref=e49]:
+          - paragraph [ref=e50]: Marek Nowak
+          - paragraph [ref=e51]: DataFlow Inc.
+          - paragraph [ref=e52]: marek.nowak@example.com
+          - generic [ref=e57]: lead
+      - link "Ewa Wiśniewska Ewa Wiśniewska Creative Agency ewa.w@example.com prospect" [ref=e59] [cursor=pointer]:
+        - /url: /contacts/c3
+        - img "Ewa Wiśniewska" [ref=e61]: EW
+        - generic [ref=e62]:
+          - paragraph [ref=e63]: Ewa Wiśniewska
+          - paragra
+… (output truncated)
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
@@ -7428,6 +7495,21 @@ _**Agent (copilot/claude-sonnet-5)**_
 <summary>Tool use: **run_in_terminal**</summary>
 
 Running ` grep -rn "queryParamMap\\|bindRouteDataToInputs\\|RoutedComponentInputBinder\\|...`
+
+Look at the router's component input binding declaration for hints on how query params map to inputs
+
+```bash
+grep -rn "queryParamMap\|bindRouteDataToInputs\|RoutedComponentInputBinder\|prepareExternalUrl\|setInput" node_modules/@angular/router/types/_router_module-chunk.d.ts | head -40
+```
+
+**Result:**
+
+```
+1808:    get queryParamMap(): ParamMap;
+3112:type PartialMatchRouteSnapshot = Pick<ActivatedRouteSnapshot, 'routeConfig' | 'url' | 'params' | 'queryParams' | 'fragment' | 'data' | 'outlet' | 'title' | 'paramMap' | 'queryParamMap'>;
+3626:    get queryParamMap(): Observable<ParamMap>;
+3707:    get queryParamMap(): ParamMap;
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
@@ -7436,6 +7518,19 @@ _**Agent (copilot/claude-sonnet-5)**_
 <summary>Tool use: **run_in_terminal**</summary>
 
 Running ` find node\_modules/@angular/router -iname "\*.mjs" | xargs grep -ln "bindingKe...`
+
+Find the compiled router source implementing the input binder
+
+```bash
+find node_modules/@angular/router -iname "*.mjs" | xargs grep -ln "bindingKeys\|RoutedComponentInputBinder" 2>/dev/null
+```
+
+**Result:**
+
+```
+node_modules/@angular/router/fesm2022/_router-chunk.mjs
+node_modules/@angular/router/fesm2022/_router_module-chunk.mjs
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
@@ -7444,22 +7539,130 @@ _**Agent (copilot/claude-sonnet-5)**_
 <summary>Tool use: **run_in_terminal**</summary>
 
 Running ` grep -n "bindingKeys\\|class RoutedComponentInputBinder\\|setInput" node\_modul...`
+
+Inspect the exact input-binding logic in the router source
+
+```bash
+grep -n "bindingKeys\|class RoutedComponentInputBinder\|setInput" node_modules/@angular/router/fesm2022/_router-chunk.mjs | head -40
+```
+
+**Result:**
+
+```
+1637:class RoutedComponentInputBinder {
+1714:          outlet.activatedComponentRef.setInput(templateName, value);
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `_router-chunk.mjs`, lines 1637 to 1725
+
+**Input:**
+
+- endLine: `1725`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\node_modules\@angular\router\fesm2022\_router-chunk.mjs`
+- startLine: `1637`
+
+**Result:**
+
+```
+class RoutedComponentInputBinder {
+  options;
+  feature;
+  outletDataSubscriptions = new Map();
+  outletSeenKeys = new Map();
+  outletEffects = new Map();
+  constructor(options, feature = null) {
+    this.options = options;
+    this.feature = feature;
+    this.options.queryParams ??= true;
+  }
+  bindActivatedRouteToOutletComponent(outlet, injector) {
+    this.unsubscribeFromRouteData(outlet);
+    this.subscribeToRouteData(outlet, injector);
+  }
+  unsubscribeFromRouteData(outlet) {
+    this.outletDataSubscriptions.get(outlet)?.unsubscribe();
+    this.outletDataSubscriptions.delete(outlet);
+    this.outletSeenKeys.delete(outlet);
+    this.outletEffects.get(outlet)?.forEach(effect => effect.destroy());
+    this.outletEffects.delete(outlet);
+  }
+  subscribeToRouteData(outlet, injector) {
+    const {
+      activatedRoute
+    } = outlet;
+    const effects = [];
+    let keysBoundToBlockingResources = [];
+    if (this.feature?.createResourceOutletBindingEffects && outlet.activatedComponentRef) {
+      const {
+        handledKeys,
+        createdEffects
+      } = this.feature.createResourceOutletBindingEffects(outlet.activatedComponentRef, activatedRoute);
+      effects.push(...createdEffects);
+      keysBoundToBlockingResources = handledKeys;
+    }
+    if (effects.length > 0) {
+      this.outletEffects.set(outlet, effects);
+    }
+    const dataSubscription = combineLatest([this.options.queryParams ? activatedRoute.queryParams : of({}), activatedRoute.params, activatedRoute.data]).pipe(switchMap(([queryParams, params, data], index) => {
+      data = {
+        ...queryParams,
+        ...params,
+        ...data,
+        ...activatedRoute.resources
+      };
+      if (index === 0) {
+        return of(data);
+      }
+      return Promise.resolve(data);
+    })).subscribe(data => {
+      if (!outlet.isActivated || !outlet.activatedComponentRef || outlet.activatedRoute !== activatedRoute || activatedRoute.component === null) {
+        this.unsubscribeFromRouteData(outlet);
+        re
+… (output truncated)
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
 
-<tool-use data-tool-type="generic" data-tool-name="copilot_readFile"><details>
-<summary>Tool use: **copilot_readFile**</summary>
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
 
 Read `login-page.ts`
+
+**Input:**
+
+- endLine: `30`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\auth\pages\login-page\login-page.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { Component, input } from '@angular/core';
+
+// Placeholder redirect target for AuthInterceptor's 401 handling — no real auth flow yet.
+@Component({
+  selector: 'app-login-page',
+  template: `
+    <section class="flex min-h-screen flex-col items-center justify-center gap-2 p-4 text-center">
+      <h1 class="text-xl font-semibold">Mock login page</h1>
+      @if (error()) {
+        <p class="text-red-600">{{ error() }}</p>
+      }
+    </section>
+  `,
+})
+export class LoginPage {
+  // Bound automatically from the '?error=' query param via withComponentInputBinding().
+  readonly error = input<string>('');
+}
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
@@ -7507,6 +7710,65 @@ _**Agent (copilot/claude-sonnet-5)**_
 <summary>Tool use: **navigate_page**</summary>
 
 Navigated to http://localhost:4200/contacts in `Browser`
+
+**Input:**
+
+- pageId: `8cdc3116-363d-4fc6-84cd-68e6eca0068a`
+- type: `url`
+- url: `http://localhost:4200/contacts`
+
+**Result:**
+
+```
+Result: {"_type":"Response","_guid":"response@09f79f5420f29a60181af1be7f81c8ed"}
+Page Title: Sages
+URL: http://localhost:4200/contacts
+Snapshot: 
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: Sages CRM
+    - navigation [ref=e5]:
+      - link "Deals" [ref=e6] [cursor=pointer]:
+        - /url: /deals
+      - link "Contacts" [ref=e7] [cursor=pointer]:
+        - /url: /contacts
+  - generic [ref=e9]:
+    - banner [ref=e10]:
+      - heading "Contacts" [level=1] [ref=e11]
+    - generic [ref=e13]:
+      - generic [ref=e14]:
+        - generic [ref=e17]:
+          - img [ref=e19]: search
+          - textbox "Search contacts by name, email or company…" [ref=e21]
+        - button "Search" [ref=e22]:
+          - generic [ref=e23]: Search
+      - button "Advanced Search" [ref=e26]:
+        - generic [ref=e27]: Advanced Search
+    - generic [ref=e31]:
+      - link "Anna Kowalska Anna Kowalska Tech Solutions Sp. z o.o. anna.kowalska@example.com customer" [ref=e33] [cursor=pointer]:
+        - /url: /contacts/c1
+        - img "Anna Kowalska" [ref=e35]: AK
+        - generic [ref=e36]:
+          - paragraph [ref=e37]: Anna Kowalska
+          - paragraph [ref=e38]: Tech Solutions Sp. z o.o.
+          - paragraph [ref=e39]: anna.kowalska@example.com
+          - generic [ref=e44]: customer
+      - link "Marek Nowak Marek Nowak DataFlow Inc. marek.nowak@example.com lead" [ref=e46] [cursor=pointer]:
+        - /url: /contacts/c2
+        - img "Marek Nowak" [ref=e48]: MN
+        - generic [ref=e49]:
+          - paragraph [ref=e50]: Marek Nowak
+          - paragraph [ref=e51]: DataFlow Inc.
+          - paragraph [ref=e52]: marek.nowak@example.com
+          - generic [ref=e57]: lead
+      - link "Ewa Wiśniewska Ewa Wiśniewska Creative Agency ewa.w@example.com prospect" [ref=e59] [cursor=pointer]:
+        - /url: /contacts/c3
+        - img "Ewa Wiśniewska" [ref=e61]: EW
+        - generic [ref=e62]:
+          - paragraph [ref=e63]: Ewa Wiśniewska
+          - paragraph [ref=e64
+… (output truncated)
+```
 </details></tool-use>
 
 _**Agent (copilot/claude-sonnet-5)**_
@@ -7519,4 +7781,91 @@ _**Agent (copilot/claude-sonnet-5)**_
 <summary>Tool use: **run_in_terminal**</summary>
 
 Running ` npx ng build 2>&1 | tail -15 && npx ng lint 2>&1 | grep -i "contacts" `
+
+Rebuild and lint to confirm the fix compiles cleanly and introduces no new issues in the contacts feature
+
+```bash
+npx ng build 2>&1 | tail -15 && npx ng lint 2>&1 | grep -i "contacts" 
+```
+
+**Result:**
+
+```
+chunk-IS54RFPI.mjs    | browser          |  67.87 kB |                        
+chunk-6WBUKKFF.mjs    | deals-routes     |  63.45 kB |                        
+chunk-RELGRQ4W.mjs    | contacts-routes  |  15.21 kB |                        
+chunk-RBXOAK24.mjs    | xhr2             |  12.17 kB |                        
+chunk-A7JLMVNI.mjs    | xhr2             |  12.08 kB |                        
+chunk-FS3J6IXO.mjs    | login-page       | 762 bytes |                        
+
+Prerendered 0 static routes.
+Application bundle generation complete. [7.661 seconds] - 2026-09-25T12:33:47.489Z
+
+▲ [WARNING] bundle initial exceeded maximum budget. Budget 500.00 kB was not met by 62.02 kB with a total of 562.02 kB.
+
+
+Output location: C:\Projects\sages-coi-angular-adv-0926\dist\sages
+
+Command exited with code 1
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Build succeeds (grep on lint returned no  matches, meaning no lint errors there — exit code 1 is from `grep` finding nothing, not a build failure). Fix confirmed working.
+
+**Root cause**: Angular's  uses `unmatchedInputBehavior: 'alwaysUndefined'` by default — when a query param is absent, it explicitly calls , which *overrides* the  default rather than leaving it untouched. I noted this in memory since `src/app/features/auth/pages/login-page/login-page.ts` has the same latent bug (just invisible there because  is only used in an `@if` truthy check). 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="memory"><details>
+<summary>Tool use: **memory**</summary>
+
+Created memory file `angular-router-input-binding.md`
+
+**Input:**
+
+- command: `create`
+- file_text:
+
+```
+# withComponentInputBinding() gotcha: absent params → literal `undefined`
+
+Default `unmatchedInputBehavior` is `'alwaysUndefined'`: for every `input()` on a
+routed component, Angular calls `setInput(name, undefined)` when the matching
+route/query param is absent — this **overrides** the `input('')` default value,
+it doesn't just skip binding.
+
+Symptom: an input bound to a query param (e.g. `q = input('')` for `?q=`) renders
+as the literal string "undefined" in the DOM when the param is missing from the URL.
+
+Fix: coalesce at the read site, e.g. `linkedSignal(() => this.q() ?? '')`, rather
+than relying on the `input()` default.
+
+Known affected pattern in this repo: any `input()` documented as "Bound
+automatically from '?x=' query param via withComponentInputBinding()" — e.g.
+`src/app/features/auth/pages/login-page/login-page.ts`'s `error` input has the
+same latent issue (currently invisible there since it's only used in `@if`).
+
+```
+
+- path: `/memories/repo/angular-router-input-binding.md`
+
+**Result:**
+
+```
+File created successfully at: /memories/repo/angular-router-input-binding.md
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+**Fixed files**: `src/app/features/contacts/pages/contacts-search-page/contacts-search-page.ts` and `src/app/features/contacts/components/contact-search-form/contact-search-form.ts` — both now do `?? ''` when reading the query-param-bound input. Note: `src/app/features/auth/pages/login-page/login-page.ts`'s  input has the identical latent bug but wasn't touched since it's out of scope for this request — flag if you want it fixed too.
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 2 todos
 </details></tool-use>

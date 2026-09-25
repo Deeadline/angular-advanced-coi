@@ -208,3 +208,152 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Created 1 todo
 </details></tool-use>
+
+---
+
+_**User (2026-09-25 12:47:11Z)**_
+
+add example of reducer with adt strict discriminiated union and const action creators
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `enum_vs_type.md`, lines 1 to 10
+
+**Input:**
+
+- endLine: `10`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\notes\enum_vs_type.md`
+- startLine: `1`
+
+**Result:**
+
+````
+```ts
+
+// Enums + Set Operations:
+
+type FILTERSA = 'x' | 'y' | 'z';
+type FILTERSB = '1' | '2' | '3';
+
+const FiltersC = ['q', 'y'] as const;
+type FiltersC = typeof FiltersC;
+````
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="search" data-tool-name="grep_search"><details>
+<summary>Tool use: **grep_search**</summary>
+
+Searched for text `const message = userFetcher.match`, 1 result
+
+**Input:**
+
+- isRegexp: `false`
+- query: `const message = userFetcher.match`
+
+**Result:**
+
+```
+Found 1 match in 1 file for "const message = userFetcher.match"
+
+notes/enum_vs_type.md
+239:const message = userFetcher.match({
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `enum_vs_type.md`, lines 239 to 248
+
+**Input:**
+
+- endLine: `248`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\notes\enum_vs_type.md`
+- startLine: `239`
+
+**Result:**
+
+````
+const message = userFetcher.match({
+  idle: () => 'Not started',
+  fetching: () => 'Fetching...',
+  loaded: (data) => `Loaded ${data.name}`,
+  errored: (error) => `Failed: ${error}`,
+});
+```
+
+
+````
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="textEditGroup"><details>
+<summary>Edit: **enum_vs_type.md**</summary>
+
+@@ lines 245-245 @@
+
+````
+
+
+### Reducer with ADT-strict discriminated union actions + const action creators
+
+```ts
+interface CounterState {
+  count: number;
+}
+
+// Sum type of actions: each variant tagged by `type`, payload shape strict per-variant
+type CounterAction =
+  | { type: 'increment'; step: number }
+  | { type: 'decrement'; step: number }
+  | { type: 'reset' };
+
+// const action creators: no classes, return value is inferred as the exact literal variant
+const increment = (step = 1) => ({ type: 'increment', step }) as const satisfies CounterAction;
+const decrement = (step = 1) => ({ type: 'decrement', step }) as const satisfies CounterAction;
+const reset = () => ({ type: 'reset' }) as const satisfies CounterAction;
+
+function counterReducer(state: CounterState, action: CounterAction): CounterState {
+  switch (action.type) {
+    case 'increment':
+      return { count: state.count + action.step };
+    case 'decrement':
+      return { count: state.count - action.step };
+    case 'reset':
+      return { count: 0 };
+    default:
+      // exhaustiveness check: fails to compile if a CounterAction variant is unhandled
+      action satisfies never;
+      throw new Error('Unhandled action type');
+  }
+}
+
+let state: CounterState = { count: 0 };
+state = counterReducer(state, increment(5));
+state = counterReducer(state, decrement());
+state = counterReducer(state, reset());
+```
+````
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Added a "Reducer with ADT-strict discriminated union actions + const action creators" section showing a `CounterAction` sum type, `const` action creator functions, and an exhaustive `switch` reducer with `satisfies never`.
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 3 todos
+</details></tool-use>
