@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  resource,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -6,9 +15,10 @@ import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatCard, MatCardContent } from '@angular/material/card';
-import { DealsApi } from '../../data/deals-api';
+import { DealsApi, MOCK_DEALS } from '../../data/deals-api';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
+import { Deal } from '../../models/deal.model';
 
 @Component({
   imports: [
@@ -26,7 +36,7 @@ import { DealView } from '../../components/deal-view/deal-view';
   selector: 'app-deals-page',
   styles: ``,
   templateUrl: './deals-page.html',
-  
+
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DealsPage {
@@ -35,6 +45,28 @@ export class DealsPage {
 
   // Bound automatically from the ':id' route param via withComponentInputBinding().
   readonly id = input<string>();
+  // private _id ;
+  // readonly set input(id){}
+  // ngOnChanges() {
+  //   this.deal = MOCK_DEALS.find((d) => d.id == this.id());
+  // }
+
+  // deal = signal<Deal>(MOCK_DEALS[0]);
+  deal = signal<Deal | undefined>(undefined);
+
+  // "Constructor"
+  _dealEffect = effect(() => {
+    // Signal.currentObserwator = this;
+
+    const id = untracked(() => this.id());
+
+    const deal = MOCK_DEALS.find((d) => d.id == this.id()); // effect tracks id()
+    this.deal.set(deal); // notifty
+
+    // Signal.currentObserwator = null;
+  });
+
+  constructor() {}
 
   protected readonly filterText = signal('');
   protected readonly editMode = signal(false);
@@ -66,4 +98,3 @@ export class DealsPage {
     this.editMode.set(true);
   }
 }
-
