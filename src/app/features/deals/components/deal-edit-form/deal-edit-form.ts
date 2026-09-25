@@ -6,12 +6,14 @@ import { MatSelect, MatOption } from '@angular/material/select';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatButton } from '@angular/material/button';
 import { Deal, DealStage } from '../../models/deal.model';
+import { FormsModule } from '@angular/forms';
 
 // Static option list — no domain source for the full stage set yet.
 const STAGES: readonly DealStage[] = ['new', 'proposal', 'negotiation', 'closed-won', 'closed-lost'];
 
 @Component({
   imports: [
+    FormsModule,
     MatCard,
     MatCardHeader,
     MatCardTitle,
@@ -36,7 +38,7 @@ const STAGES: readonly DealStage[] = ['new', 'proposal', 'negotiation', 'closed-
       <mat-card-content class="grid! grid-cols-1 items-start gap-4 md:grid-cols-2">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Title</mat-label>
-          <input matInput placeholder="Deal title" />
+          <input matInput placeholder="Deal title" [(ngModel)]="deal().title" />
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
