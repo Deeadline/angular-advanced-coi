@@ -1,7 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { EMPTY, filter, mergeMap, pipe, switchMap, tap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
-import { patchState, signalStore, type, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import { patchState, signalMethod, signalStore, type, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
   addEntity,
@@ -104,9 +104,10 @@ export const DealsStore = signalStore(
       ),
     ),
 
-    selectDeal(id: string): void {
+    // signalMethod -> function ( id , () => id, signal<id> )
+    selectDeal: signalMethod((id: string) => {
       patchState(store, { selectedDealId: id });
-    },
+    }),
 
     onFilterInput(filterText: string): void {
       patchState(store, { filterText });

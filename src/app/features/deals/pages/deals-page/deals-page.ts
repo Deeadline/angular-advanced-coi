@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -56,7 +64,12 @@ export class DealsPage {
 
   constructor() {
     // Route :id drives the store's selected deal (single obvious trigger owner).
-    effect(() => this.store.selectDeal(this.id()));
+
+    // effect(() => this.store.selectDeal(this.id()));
+    // this.store.selectDeal(() => this.id())
+
+    // 
+    this.store.selectDeal(this.id);
   }
 
   saveDeal(deal: Deal): void {
@@ -83,5 +96,3 @@ export class DealsPage {
     this.displayMode.set('view');
   }
 }
-
-
