@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { ContactsApi } from '../../data/contacts-api';
 import { MOCK_CONTACTS } from '../../data/mock-contacts';
@@ -14,8 +15,13 @@ import { ContactCard } from '../../components/contact-card/contact-card';
 })
 export class ContactsSearchPage {
   private readonly contactsApi = inject(ContactsApi);
+  private readonly router = inject(Router);
 
-  protected readonly filterText = signal('');
+  // Bound automatically from the '?q=' query param via withComponentInputBinding().
+  // Angular sets this to undefined (not the input() default) when the param is absent, so coalesce it.
+  readonly q = input('');
+
+  protected readonly filterText = linkedSignal(() => this.q() ?? '');
 
   protected readonly contactsResource = rxResource({
     defaultValue: MOCK_CONTACTS,
@@ -25,5 +31,6 @@ export class ContactsSearchPage {
 
   protected onSearch(query: string): void {
     this.filterText.set(query);
+    void this.router.navigate([], { queryParams: { q: query || null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 }

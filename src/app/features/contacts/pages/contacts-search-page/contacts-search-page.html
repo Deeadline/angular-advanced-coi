@@ -3,7 +3,7 @@
     <h1 class="text-headline-medium font-semibold">Contacts</h1>
   </header>
 
-  <app-contact-search-form (searchSubmit)="onSearch($event)" />
+  <app-contact-search-form [initialQuery]="q()" (searchSubmit)="onSearch($event)" />
 
   <div class="mt-6">
     @if (contactsResource.isLoading()) {

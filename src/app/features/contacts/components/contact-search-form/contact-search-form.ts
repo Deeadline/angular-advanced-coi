@@ -1,4 +1,4 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, input, linkedSignal, output, signal } from '@angular/core';
 import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
@@ -13,9 +13,11 @@ import { MatOption } from '@angular/material/core';
   templateUrl: './contact-search-form.html',
 })
 export class ContactSearchForm {
+  readonly initialQuery = input('');
   readonly searchSubmit = output<string>();
 
-  protected readonly query = signal('');
+  // Resets to match initialQuery whenever the parent's URL-bound value changes.
+  protected readonly query = linkedSignal(() => this.initialQuery() ?? '');
   protected readonly advancedOpen = signal(false);
 
   // 🚧 Placeholder — dynamic filter fields are display-only for now, not wired to real filtering.
