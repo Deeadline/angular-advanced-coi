@@ -34,9 +34,10 @@ const STAGES: readonly DealStage[] = [
 export interface IMayHaveUnsavedChanges {
   hasUnsavedChanges(): boolean;
 }
+
 export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>(
   'IMayHaveUnsavedChanges',
-  { factory: () => ({ hasUnsavedChanges: () => false }) },
+  // { factory: () => ({ hasUnsavedChanges: () => false }) },
 );
 
 @Component({
@@ -113,8 +114,15 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
       </mat-card>
     </form>
   `,
-})
-export class DealEditForm /* extends BaseWszystkoForm */ {
+  providers: [
+    {
+      provide: IMayHaveUnsavedChanges,
+      useExisting: DealEditForm,
+    },
+  ],
+}) /* extends BaseWszystkoForm */
+/* There is no spoon */
+export class DealEditForm implements IMayHaveUnsavedChanges {
   readonly deal = input<Deal | undefined>();
 
   readonly save = output<Deal>();
