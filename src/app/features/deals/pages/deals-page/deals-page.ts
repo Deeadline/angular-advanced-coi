@@ -46,26 +46,21 @@ export class DealsPage {
 
   // Bound automatically from the ':id' route param via withComponentInputBinding().
   readonly id = input<string>();
-  // private _id ;
-  // readonly set input(id){}
-  // ngOnChanges() {
-  //   this.deal = MOCK_DEALS.find((d) => d.id == this.id());
-  // }
+  readonly deals = signal(MOCK_DEALS);
+
+  // Sync, lazy - not computed until used, memoized, auto-tracks signals
+  readonly deal = computed(() => this.deals().find((d) => d.id == this.id()));
 
   // deal = signal<Deal>(MOCK_DEALS[0]);
-  deal = signal<Deal | undefined>(undefined);
+  // deal = signal<Deal | undefined>(undefined);
 
-  // "Constructor" effect - always runs, Async, Auto-Tracks signals, untracks on destroy
-  _dealEffect = effect(() => {
-    // Signal.currentObserwator = this;
+  // // "Constructor" effect - always runs, Async, Auto-Tracks signals, untracks on destroy
+  // _dealEffect = effect(() => {
+  //   const id = untracked(() => this.id());
 
-    const id = untracked(() => this.id()); // read but not subscribe
-
-    const deal = MOCK_DEALS.find((d) => d.id == this.id()); // effect tracks id()
-    this.deal.set(deal); // notifty
-
-    // Signal.currentObserwator = null;
-  });
+  //   const deal = MOCK_DEALS.find((d) => d.id == this.id());
+  //   this.deal.set(deal);
+  // });
 
   constructor() {}
 
