@@ -1,22 +1,22 @@
-import { Component, Injector, inject, input, output, viewChildren } from '@angular/core';
-import { ActiveDescendantKeyManager } from '@angular/cdk/a11y';
+import { Component, computed, input, output } from '@angular/core';
+import { Listbox } from '@angular/aria/listbox';
 import { Deal } from '../../models/deal.model';
 import { DealListItem } from '../deal-list-item/deal-list-item';
 
 @Component({
-  imports: [DealListItem],
+  imports: [Listbox, DealListItem],
   selector: 'app-deal-list',
   template: `
     <div
-      role="listbox"
+      ngListbox
       aria-label="Deals"
       class="flex flex-col gap-1"
-      tabindex="0"
-      [attr.aria-activedescendant]="keyManager.activeItem?.optionId()"
-      (keydown)="onKeydown($event)"
+      selectionMode="explicit"
+      [value]="selectedValue()"
+      (valueChange)="onValueChange($event)"
     >
       @for (deal of deals(); track deal.id) {
-        <app-deal-list-item [deal]="deal" [selected]="deal.id === selectedId()" (dealSelected)="dealSelected.emit($event)" />
+        <app-deal-list-item ngListOption  [deal]="deal" [value]="deal.id" [label]="deal.title" />
       }
     </div>
   `,
@@ -26,23 +26,17 @@ export class DealList {
   readonly selectedId = input<string>();
   readonly dealSelected = output<string>();
 
-  private readonly items = viewChildren(DealListItem);
-  protected readonly keyManager = new ActiveDescendantKeyManager(this.items, inject(Injector))
-    .withVerticalOrientation()
-    .withTypeAhead()
-    .withWrap();
+  // The Listbox value model is array-based even for single selection.
+  protected readonly selectedValue = computed<string[]>(() => {
+    const id = this.selectedId();
+    return id ? [id] : [];
+  });
 
-  // ActiveDescendantKeyManager moves the "virtual focus"; Enter/Space still has to trigger selection ourselves.
-  protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' || event.key === ' ') {
-      const active = this.keyManager.activeItem;
-      if (active) {
-        event.preventDefault();
-        active.dealSelected.emit(active.deal().id);
-      }
-      return;
+  protected onValueChange(value: readonly string[]): void {
+    const [id] = value;
+    if (id) {
+      this.dealSelected.emit(id);
     }
-    this.keyManager.onKeydown(event);
   }
 }
 
