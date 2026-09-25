@@ -12,10 +12,6 @@ import { RouterOutlet } from '@angular/router';
 export class App {
   title = signal('')
 
-  app = inject(ApplicationRef)
-
-  banana(){
-    this.app.tick()
-  }
+ 
 }
 
