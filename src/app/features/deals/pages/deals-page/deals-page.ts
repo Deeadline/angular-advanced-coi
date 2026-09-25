@@ -55,19 +55,21 @@ export class DealsPage {
   selectedDeal = signal<Deal | undefined>(undefined);
 
   // // "Constructor" effect - always runs, Async, Auto-Tracks signals, untracks on destroy
-  _dealEffect = effect(() => {
-    // const id = untracked(() => this.id());
+  _dealEffect = effect((onCleanup) => {
+    const id = this.id(); // track
 
-    // const id = this.id();
+    console.log('request ' + id);
 
-    this.id(); // track
+    const handle = setTimeout(
+      () => {
+        console.log('response ' + id);
+        const deal = MOCK_DEALS.find((d) => d.id == id);
+        this.selectedDeal.set(deal);
+      },
+      1000 + Math.random() * 2000,
+    );
 
-    // side effect:
-    setTimeout(() => {
-      const deal = MOCK_DEALS.find((d) => d.id == this.id());
-      // const deal = MOCK_DEALS.find((d) => d.id == id);
-      this.selectedDeal.set(deal);
-    }, 2000);
+    onCleanup(() => clearTimeout(handle)); // cancel prev effect before next
   });
 
   constructor() {}
