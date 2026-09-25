@@ -32,6 +32,7 @@ type plugin = keyof Core;
 const p: plugin = 'A';
 ```
 
+
 ## Abstract Data Types (ADTs) in TypeScript
 
 ### Sum types (tagged/discriminated unions)
