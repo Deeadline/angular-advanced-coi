@@ -48,44 +48,24 @@ export class DealsPage {
   readonly id = input<string>();
   readonly deals = signal(MOCK_DEALS);
 
-  // Sync, lazy - not computed until used, memoized, auto-tracks signals
-  // readonly deal = computed(() => this.deals().find((d) => d.id == this.id()));
-
   // deal = signal<Deal>(MOCK_DEALS[0]);
   selectedDeal = signal<Deal | undefined>(undefined);
-
-  // // "Constructor" effect - always runs, Async, Auto-Tracks signals, untracks on destroy
-  _dealEffect = effect((onCleanup) => {
-    const id = this.id(); // track
-
-    console.log('request ' + id);
-
-    const handle = setTimeout(
-      () => {
-        console.log('response ' + id);
-        const deal = MOCK_DEALS.find((d) => d.id == id);
-        this.selectedDeal.set(deal);
-      },
-      1000 + Math.random() * 2000,
-    );
-
-    onCleanup(() => clearTimeout(handle)); // cancel prev effect before next
-  });
-
-  constructor() {}
 
   protected readonly filterText = signal('');
   protected readonly editMode = signal(false);
 
   protected readonly dealsResource = resource({
     defaultValue: [],
-    params: () => this.filterText(),
-    loader: ({ params }) => this.dealsApi.searchDeals(params),
+    params: () => this.filterText(), // computed
+    loader: ({ params }) => this.dealsApi.searchDeals(params), // effect promise
   });
 
-  // protected readonly selectedDeal = computed(() =>
-  //   this.dealsResource.value().find((deal) => deal.id === this.id()),
-  // );
+  // Resouce Chain: // Country -> Region -> City 
+
+  protected readonly dealResource = resource({
+    params: () => this.id(),
+    loader: async ({ params: id }) => this.dealsResource.value().find((deal) => deal.id === id),
+  });
 
   protected onFilterInput(value: string): void {
     this.filterText.set(value);

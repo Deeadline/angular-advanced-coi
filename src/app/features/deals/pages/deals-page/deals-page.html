@@ -25,7 +25,11 @@
       } @else if (dealsResource.value().length === 0) {
         <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
       } @else {
-        <app-deal-list [deals]="dealsResource.value()" [selectedId]="id()" (dealSelected)="selectDeal($event)" />
+        <app-deal-list
+          [deals]="dealsResource.value()"
+          [selectedId]="id()"
+          (dealSelected)="selectDeal($event)"
+        />
       }
     </aside>
 
@@ -36,8 +40,8 @@
             🚧 Edit form — coming in a later slice
           </mat-card-content>
         </mat-card>
-      } @else {
-        @if (selectedDeal(); as deal) {
+      } @else if (dealResource.hasValue()) {
+        @if (dealResource.value(); as deal) {
           <app-deal-view [deal]="deal" (edit)="startEdit()" />
         } @else {
           <mat-card>
@@ -50,4 +54,3 @@
     </section>
   </div>
 </div>
-
