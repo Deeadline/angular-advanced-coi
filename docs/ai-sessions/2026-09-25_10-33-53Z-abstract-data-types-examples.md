@@ -357,3 +357,2403 @@ _**Agent (copilot/claude-sonnet-5)**_
 
 Created 3 todos
 </details></tool-use>
+
+---
+
+_**User (2026-09-25 13:11:17Z)**_
+
+/angular-state-management-architect deals feature - deals and tasks state architecture
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<think><details><summary>Thought Process</summary>
+I've reviewed the repo conventions (Angular 22, signals/resource/rxResource, no NgRx installed), the accepted `deals` feature plan, current `DealsPage`/`DealEditForm`/`DealView` code, the `DealsApi`/mapper, server routes (`deals.ts`, `tasks.ts`), and error/token conventions. Here's the state architecture proposal.
+
+## 1. State Inventory
+
+| State | Kind | Current | Notes |
+|---|---|---|---|
+| `filterText` | LOCAL UI / PAGE | `signal('')` on `DealsPage` | fine as-is |
+| `dealId` (`:id`) | URL STATE | route param → `input<string>()` | fine as-is |
+| `displayMode` (view/edit/create) | **currently LOCAL UI**, candidate URL STATE | `signal<'view'|'edit'|'create'>` | see §3 decision |
+| deals list (search results) | REMOTE STATE | `dealsResource` (`rxResource`) | fine as-is |
+| selected deal detail | REMOTE STATE | `dealResource` derived via `.find()` on the **list** | ⚠️ not a real per-id fetch |
+| tasks for selected deal | REMOTE STATE | **not wired** — API exists (`getTasks`), UI is a placeholder | new |
+| deal edit draft | DRAFT STATE | `linkedSignal` in `DealEditForm` | fine as-is |
+| new-task draft | DRAFT STATE | not built yet | new |
+| save-deal async status | ASYNC OP STATE | **missing** — `saveDeal()` only mutates a local mock array, never calls `DealsApi.updateDeal` | gap |
+| create-deal async status | ASYNC OP STATE | **missing**, and **server has no `POST /deals`** | blocked — see §6 |
+| add/update/delete-task async status | ASYNC OP STATE, per-task for update/delete | not built yet | new |
+| unsaved-changes / dirty | DERIVED | `IMayHaveUnsavedChanges` token + `formRef().dirty`, checked manually in `selectDeal()` | works for in-app nav only, not browser back/refresh |
+
+## 2. Sources of Truth
+
+```text
+dealId          source: URL (:id)                    lifetime: route
+filterText      source: DealsPage signal              lifetime: page
+deal (detail)   source: server, via DealsApi.getDeal   lifetime: route (deal subtree)
+tasks           source: server, via DealsApi.getTasks  lifetime: route (deal subtree)
+draft           source: DealEditForm linkedSignal(deal) lifetime: edit session
+```
+
+⚠️ Current bug: `dealResource` re-derives "the selected deal" from the **already-fetched list** (`dealsResource.value().find(...)`) instead of an independent `getDeal(id)` call. Two sources risk drifting (e.g. filtering the list clears it, then selection breaks) and it can never carry `tasks`. **Recommend** an independent resource keyed by `id()`.
+
+## 3. Open decision — should `displayMode` move into the URL?
+
+Applying §3's test — *"would copying this URL reproduce the same view?"* — yes for edit/create. Recommendation:
+
+```text
+/deals            list only
+/deals/new        create mode
+/deals/:id         view mode
+/deals/:id/edit    edit mode
+```
+
+This removes `displayMode` as duplicated local state (derived from route instead), makes edit/create bookmarkable/shareable, and lets a real `CanDeactivate` guard protect against browser back/refresh/reload — not just the in-component check in `selectDeal()`. This changes route structure, so I'm flagging it rather than doing it silently.
+
+## 4. Proposed store: `DealDetailStore`
+
+No NgRx is installed (`package.json` has no `@ngrx/*`), so per §"respect actual repository version" this is a **plain injectable class using signals/resource**, not a SignalStore. Coordination needs (deal + tasks + per-task async ops + save/dirty, consumed by `DealView`/`DealEditForm`/future task components) cross the §14 threshold to justify a store instead of page-local signals.
+
+Scope: provided in `Route.providers` for the `:id` (and `edit`) subtree — created on entering a deal, destroyed on leaving.
+
+```text
+DealDetailStore  [route-scoped]
+
+STATE READS
+deal()            — resource-backed, keyed by dealId
+tasks()           — resource-backed, keyed by dealId
+saveState()       — 'idle' | 'saving' | 'saved' | 'error'
+taskOpState(id)   — per-task 'idle' | 'pending' | 'error'
+dealVM()          — computed: deal + tasks merged into the domain `Deal` shape
+
+COMMANDS
+save(patch)          — exhaust semantics (ignore re-trigger while saving)
+addTask(draft)        — exhaust semantics
+toggleTask(id)        — per-id, concurrent tasks independent
+deleteTask(id)        — per-id
+retryLoad()
+
+INTERNAL
+DealsApi calls, mapper, resource wiring
+```
+
+## 5. State Topology
+
+```text
+URL: /deals/:id(/edit)
+└── dealId
+      │
+      ▼
+DealDetailStore [route scoped]
+│
+├── remote: deal        (resource ← DealsApi.getDeal(dealId))
+├── remote: tasks       (resource ← DealsApi.getTasks(dealId))
+├── async: saveState
+├── async: taskOpState(id)
+└── computed: dealVM
+      │
+      ├──────────► DealView (read-only)
+      ├──────────► DealEditForm (draft, save())
+      └──────────► TaskList / TaskEditList (addTask/toggleTask/deleteTask)
+
+DealsPage (unchanged)
+├── local: filterText
+└── remote: dealsResource (rxResource, list search) — unaffected
+```
+
+## 6. Async Workflow Table
+
+| Operation | Trigger | Concurrency | Error owner |
+|---|---|---|---|
+| load deal | `dealId` change | latest wins | page (404 → inline "not found", not global toast) |
+| load tasks | `dealId` change | latest wins | store → inline error in task panel |
+| save deal | Save click | **exhaust** (block re-click while saving) | form (validation) / global (5xx) |
+| create deal | New Deal + Save | — | **blocked: server has no `POST /deals`** |
+| add task | Add-task submit | exhaust | inline in task panel |
+| toggle/delete task | row action | per-id, concurrent | inline per-row |
+
+## 7. Error Strategy
+
+- Keep the existing global `errorInterceptor`/snackbar for unexpected/network/5xx.
+- Use the existing `LOCAL_ERROR` context token on **mutating** deal/task requests so `DealDetailStore` can show inline errors (validation, conflict) instead of a generic toast.
+- Deal-not-found (404) should be a page-level inline state, not a toast — same pattern already used for `dealsResource.error()` in the template.
+
+## 8. Blocked/deferred items
+
+- **`POST /deals` doesn't exist server-side** — `createDeal()` can't be made real without a server change. Options: (a) add the endpoint, (b) keep "New Deal" local-only/deferred for now.
+- Promoting `displayMode` into routes (§3) is a routing change beyond this skill's scope — needs your go-ahead.
+- A real `CanDeactivate` guard (reusing `IMayHaveUnsavedChanges`) for browser back/refresh isn't in place yet — recommend adding once routes are settled.
+
+## 9. Incremental slices
+
+```text
+1. Fix dealResource → independent DealsApi.getDeal(id) call (drop the .find() hack)
+2. Wire saveDeal() to DealsApi.updateDeal + saveState (idle/saving/saved/error)
+3. Add tasks resource + read-only TaskList in DealView
+4. Add addTask/toggleTask/deleteTask + per-task op state + TaskEditList
+5. Promote deal+tasks+async state into DealDetailStore, route-provided
+6. (optional) Move displayMode into routes + add CanDeactivate guard
+7. (blocked) Wire createDeal once POST /deals exists
+```
+
+---
+
+Please confirm before I save this plan and start implementing:
+</details></think>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `deals`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals`
+
+**Result:**
+
+```
+components/
+data/
+deals.routes.ts
+models/
+pages/
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `core`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\core`
+
+**Result:**
+
+```
+guards/
+index.ts
+interceptors/
+model/
+providers/
+services/
+tokens/
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `planning-sessions`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\docs\planning-sessions`
+
+**Result:**
+
+```
+2026-09-23-deals-master-detail.md
+2026-09-25-contacts-search-detail.md
+implementation rules.md
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `architecture-descision-record`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\docs\architecture-descision-record`
+
+**Result:**
+
+```
+2026-09-23-poczatkowa-architektura-zalozenia.md
+ADR-template.md
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `angular-code.instructions.md`
+
+**Input:**
+
+- endLine: `400`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\.github\instructions\angular-code.instructions.md`
+- startLine: `1`
+
+**Result:**
+
+```
+# Angular Code Rules
+
+Load this file only when editing or creating Angular code.
+
+## TypeScript Best Practices
+
+- Use strict type checking
+- Prefer type inference when the type is obvious
+- Avoid the `any` type; use `unknown` when type is uncertain
+
+## Angular Best Practices
+
+- Always use standalone components over NgModules
+- Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
+- Do NOT set `changeDetection: ChangeDetectionStrategy.OnPush` explicitly. `OnPush` is the default in Angular v22+.
+- Use signals for state management
+- Implement lazy loading for feature routes
+- Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
+- Use `NgOptimizedImage` for all static images.
+  - `NgOptimizedImage` does not work for inline base64 images.
+
+## Accessibility Requirements
+
+- It MUST pass all AXE checks.
+- It MUST follow all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
+
+### Components
+
+- Keep components small and focused on a single responsibility
+- Use `input()` and `output()` functions instead of decorators
+- Use `model()` for two-way bound properties with `[(prop)]` syntax instead of pairing `input()` with `output()`
+- Use `computed()` for derived state
+- Use `linkedSignal()` for state derived from multiple reactive sources that must stay synchronized
+- Prefer inline templates for small components
+- Prefer Signal Forms (`@angular/forms/signals`) for new forms. They are stable in Angular v22+ and provide signal-based state, type-safe field access, and schema-based validation
+- When not using Signal Forms, prefer Reactive forms instead of Template-driven ones
+- Do NOT use `ngClass`, use `class` bindings instead
+- Do NOT use `ngStyle`, use `style` bindings instead
+- Do NOT import `CommonModule`, import only the directives and pipes the template uses, such as
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `package.json`
+
+**Input:**
+
+- endLine: `80`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\package.json`
+- startLine: `1`
+
+**Result:**
+
+```
+{
+  "name": "sages",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "serve:ssr:sages": "node dist/sages/server/server.mjs",
+    "lint": "ng lint",
+    "openapi": "openapi-typescript ./server/openapi.yaml -o ./src/app/core/model/api.model.ts"
+  },
+  "private": true,
+  "packageManager": "npm@11.12.1",
+  "dependencies": {
+    "@angular/animations": "^22.2.0",
+    "@angular/aria": "^22.2.0",
+    "@angular/cdk": "^22.2.0",
+    "@angular/common": "^22.2.0",
+    "@angular/compiler": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/material": "^22.2.0",
+    "@angular/platform-browser": "^22.2.0",
+    "@angular/platform-server": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "@angular/ssr": "^22.2.0",
+    "express": "^5.1.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.0",
+    "@angular/cli": "^22.2.0",
+    "@angular/compiler-cli": "^22.2.0",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/express": "^5.0.1",
+    "@types/node": "^20.17.19",
+    "angular-eslint": "22.5.0",
+    "eslint": "^10.9.1",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-boundaries": "^7.2.0",
+    "jsdom": "^28.0.0",
+    "openapi-typescript": "^7.13.0",
+    "postcss": "^8.5.28",
+    "prettier": "^3.8.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "8.69.0",
+    "vitest": "^4.0.8"
+  }
+}
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `pages`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\pages`
+
+**Result:**
+
+```
+deals-page/
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `components`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\components`
+
+**Result:**
+
+```
+deal-edit-form/
+deal-list/
+deal-list-item/
+deal-view/
+stage-badge/
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `data`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\data`
+
+**Result:**
+
+```
+deal.mapper.ts
+deals-api.spec.ts
+deals-api.ts
+mock-deals.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `models`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\models`
+
+**Result:**
+
+```
+deal.model.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `services`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\services`
+
+**Result:**
+
+```
+.gitkeep
+auth.service.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `providers`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\providers`
+
+**Result:**
+
+```
+index.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `tokens`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\tokens`
+
+**Result:**
+
+```
+.gitkeep
+base-url.token.ts
+local-error.token.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `interceptors`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\interceptors`
+
+**Result:**
+
+```
+.gitkeep
+auth.interceptor.ts
+error.interceptor.ts
+url.interceptor.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `guards`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\guards`
+
+**Result:**
+
+```
+.gitkeep
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deals.routes.ts`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\deals.routes.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { Routes } from '@angular/router';
+import { DealsPage } from './pages/deals-page/deals-page';
+
+export const DEALS_ROUTES: Routes = [
+  {
+    path: '',
+    component: DealsPage,
+    children: [
+      // { path: ':id', component: DealsPage },
+    ],
+  },
+  { path: ':id', component: DealsPage },
+];
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `types.ts`
+
+**Input:**
+
+- endLine: `200`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\server\src\types.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+// ─── Contact ──────────────────────────────────────────
+
+export type ContactStatus = 'lead' | 'prospect' | 'customer' | 'churned';
+
+export interface Contact {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  company: string;
+  status: ContactStatus;
+  avatarUrl: string;
+  notes: string;
+  createdAt: string;
+}
+
+// ─── Deal ─────────────────────────────────────────────
+
+export type DealStage = 'new' | 'negotiation' | 'proposal' | 'closed-won' | 'closed-lost';
+
+/** API response shape — does NOT include tasks. */
+export interface Deal {
+  id: string;
+  title: string;
+  value: number;
+  stage: DealStage;
+  description: string;
+  contactId: string;
+  public: boolean;
+  createdAt: string;
+}
+
+/** Internal storage shape — includes embedded tasks. */
+export interface DealRecord extends Deal {
+  tasks: Task[];
+}
+
+export interface DealUpdateRequest {
+  title?: string;
+  value?: number;
+  stage?: DealStage;
+  description?: string;
+  contactId?: string;
+  public?: boolean;
+}
+
+// ─── Task ─────────────────────────────────────────────
+
+export type TaskPriority = 'low' | 'medium' | 'high';
+
+export interface Task {
+  id: string;
+  dealId?: string;
+  title: string;
+  dueDate: string;
+  priority: TaskPriority;
+  completed: boolean;
+}
+
+export interface TaskCreateRequest {
+  title: string;
+  dueDate?: string;
+  priority?: TaskPriority;
+}
+
+export interface TaskUpdateRequest {
+  title?: string;
+  dueDate?: string;
+  priority?: TaskPriority;
+  completed?: boolean;
+}
+
+// ─── Auth ─────────────────────────────────────────────
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+/** Public user info returned by GET /auth/me. */
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+}
+
+/** Internal record with password
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `tasks.ts`
+
+**Input:**
+
+- endLine: `150`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\server\src\routes\tasks.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { Router } from 'express';
+import { store } from '../store.js';
+import { authMiddleware } from '../middleware/auth.js';
+import type { TaskCreateRequest, TaskUpdateRequest } from '../types.js';
+
+// mergeParams: true → inherits :dealId from the parent mount point
+const router = Router({ mergeParams: true });
+
+router.use(authMiddleware);
+
+/**
+ * GET /deals/:dealId/tasks
+ * List all tasks for a deal.
+ */
+router.get('/', (req, res) => {
+  const { dealId } = req.params as any;
+  const tasks = store.getTasks(dealId);
+
+  if (!tasks) {
+    res.status(404).json({
+      error: { status: 404, message: 'Deal not found', code: 'NOT_FOUND' },
+    });
+    return;
+  }
+
+  res.json(tasks);
+});
+
+/**
+ * POST /deals/:dealId/tasks
+ * Create a new task within a deal.
+ */
+router.post('/', (req, res) => {
+  const data = req.body as TaskCreateRequest;
+
+  if (!data.title) {
+    res.status(400).json({
+      error: { status: 400, message: 'Task title is required', code: 'VALIDATION_ERROR' },
+    });
+    return;
+  }
+
+  const task = store.addTask(req.params.dealId, data);
+
+  if (!task) {
+    res.status(404).json({
+      error: { status: 404, message: 'Deal not found', code: 'NOT_FOUND' },
+    });
+    return;
+  }
+
+  res.status(201).json(task);
+});
+
+/**
+ * PATCH /deals/:dealId/tasks/:taskId
+ * Update a task (toggle complete, edit fields).
+ */
+router.patch('/:taskId', (req, res) => {
+  const updated = store.updateTask(
+    req.params.dealId,
+    req.params.taskId,
+    req.body as TaskUpdateRequest,
+  );
+
+  if (!updated) {
+    res.status(404).json({
+      error: { status: 404, message: 'Task not found', code: 'NOT_FOUND' },
+    });
+    return;
+  }
+
+  res.json(updated);
+});
+
+/**
+ * DELETE /deals/:dealId/tasks/:taskId
+ * Remove a task from a deal.
+ */
+router.delete('/:taskId', (req, res) => {
+  const deleted = store.deleteTask(req.params.dealId, req.params.taskId);
+
+  if (!deleted) {
+    res.status(404).json({
+   
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deals.ts`
+
+**Input:**
+
+- endLine: `150`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\server\src\routes\deals.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { Router } from 'express';
+import { store } from '../store.js';
+import { authMiddleware } from '../middleware/auth.js';
+import type { DealUpdateRequest } from '../types.js';
+
+const router = Router();
+
+router.use(authMiddleware);
+
+/**
+ * GET /deals
+ * List all deals (without embedded tasks).
+ */
+router.get('/', (_req, res) => {
+  res.json(store.getDeals());
+});
+
+/**
+ * GET /deals/:dealId
+ * Get a single deal by ID (without embedded tasks).
+ */
+router.get('/:dealId', (req, res) => {
+  const deal = store.getDeal(req.params.dealId);
+
+  if (!deal) {
+    res.status(404).json({
+      error: { status: 404, message: 'Deal not found', code: 'NOT_FOUND' },
+    });
+    return;
+  }
+
+  res.json(deal);
+});
+
+/**
+ * PUT /deals/:dealId
+ * Update deal fields. Tasks are managed via the /tasks sub-resource.
+ */
+router.put('/:dealId', (req, res) => {
+  const updated = store.updateDeal(req.params.dealId, req.body as DealUpdateRequest);
+
+  if (!updated) {
+    res.status(404).json({
+      error: { status: 404, message: 'Deal not found', code: 'NOT_FOUND' },
+    });
+    return;
+  }
+
+  res.json(updated);
+});
+
+export default router;
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deals-api.ts`
+
+**Input:**
+
+- endLine: `150`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\data\deals-api.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { HttpClient } from '@angular/common/http';
+import { Service, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { components } from '../../../core/model/api.model';
+import { Deal, DealTask } from '../models/deal.model';
+import {
+  TaskDraft,
+  toDealUpdateRequest,
+  toDomainDeal,
+  toDomainTask,
+  toTaskCreateRequest,
+  toTaskUpdateRequest,
+} from './deal.mapper';
+
+type ApiDeal = components['schemas']['Deal'];
+type ApiTask = components['schemas']['Task'];
+type PagingObjectDeal = components['schemas']['PagingObject_Deal'];
+
+@Service()
+export class DealsApi {
+  private readonly http = inject(HttpClient);
+
+  searchDeals(filterText: string): Observable<readonly Deal[]> {
+    const needle = filterText.trim().toLowerCase();
+
+    // Server has no `q` param on GET /deals — filter client-side after mapping.
+    return this.http.get<PagingObjectDeal>('/deals').pipe(
+      map((res) => (res.items ?? []).map(toDomainDeal)),
+      map((deals) => (needle ? deals.filter((deal) => deal.title.toLowerCase().includes(needle)) : deals)),
+    );
+  }
+
+  getDeal(id: string): Observable<Deal> {
+    return this.http.get<ApiDeal>(`/deals/${id}`).pipe(map(toDomainDeal));
+  }
+
+  updateDeal(id: string, patch: Partial<Deal>): Observable<Deal> {
+    return this.http.put<ApiDeal>(`/deals/${id}`, toDealUpdateRequest(patch)).pipe(map(toDomainDeal));
+  }
+
+  getTasks(dealId: string): Observable<readonly DealTask[]> {
+    return this.http.get<ApiTask[]>(`/deals/${dealId}/tasks`).pipe(map((tasks) => tasks.map(toDomainTask)));
+  }
+
+  addTask(dealId: string, draft: TaskDraft): Observable<DealTask> {
+    return this.http
+      .post<ApiTask>(`/deals/${dealId}/tasks`, toTaskCreateRequest(draft))
+      .pipe(map(toDomainTask));
+  }
+
+  updateTask(dealId: string, taskId: string, patch: Partial<DealTask>): Observable<DealTask> {
+    return this.http
+      .patch<ApiTask>(`/deals/${dealId}/tasks/${taskId}`, toTaskUpdateRequest(patch))
+      .pip
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deal.model.ts`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\models\deal.model.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+export type DealStage = 'new' | 'proposal' | 'negotiation' | 'closed-won' | 'closed-lost';
+
+export interface DealTask {
+  readonly id: string;
+  readonly title: string;
+  readonly priority: 'low' | 'medium' | 'high';
+  readonly done: boolean;
+  readonly dueDate?: string;
+}
+
+export interface Deal {
+  readonly id: string;
+  readonly title: string;
+  readonly value: number;
+  readonly stage: DealStage;
+  readonly contact: string;
+  readonly description: string;
+  readonly isPublic: boolean;
+  readonly tasks: readonly DealTask[];
+}
+
+export const DealDraft: Deal = {
+  id: '',
+  title: '',
+  value: 0,
+  stage: 'new',
+  contact: '',
+  description: '',
+  isPublic: false,
+  tasks: [],
+};
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="list_dir"><details>
+<summary>Tool use: **list_dir**</summary>
+
+Read `deals-page`
+
+**Input:**
+
+- path: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\pages\deals-page`
+
+**Result:**
+
+```
+deals-page.html
+deals-page.spec.ts
+deals-page.ts
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `2026-09-23-deals-master-detail.md`
+
+**Input:**
+
+- endLine: `250`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\planning-sessions\2026-09-23-deals-master-detail.md`
+- startLine: `1`
+
+**Result:**
+
+````
+# Plan: `deals` feature — master-detail list/view/edit
+
+Date: 2026-09-23
+
+## Input summary
+
+- Feature name: `deals`
+- No pre-existing `features/` directory in the repo — this is a brand-new feature.
+- Spec provided as two mockups (`docs/spec/localhost_57418_deals.png`, `docs/spec/localhost_57418_deals_edit.png`):
+  - **View mode**: left panel — filterable deal list (title, value, stage badge); right panel — selected deal's read-only details (title, description, stage badge, grid Value/Contact/Public), an Edit button, and a Tasks section (checkboxes, add-task input, "Archive completed" link).
+  - **Edit mode**: right panel becomes a form (Title, Value, Stage select, Contact, Description, Public checkbox) with inline-editable task rows (title + priority) and Cancel/Save buttons.
+  - Header: "New Deal" button (top-right).
+
+## Clarified decisions
+
+| Question | Decision |
+|---|---|
+| New Deal flow | Same panel switches to edit mode with an empty/default deal — no separate route |
+| Deal selection & routing | URL reflects selected deal id: `/deals/:id` |
+| Task editing scope | **Deferred** — tasks UI kept as `🚧 placeholder`, not designed in this pass |
+| Stage/priority badge reuse | Kept feature-local (`StageBadge` in `features/deals`), not promoted to `shared/ui` — only one consumer exists today |
+| Filtering | Client-side text filter, backed by a stub/fake API call in `deals-api.ts` (not a real backend endpoint yet) |
+
+## Final component hierarchy
+
+```
+DealsPage                                  (routed: /deals, /deals/:id — smart: id from route param,
+│                                            deals list via resource(), filterText signal, editMode signal,
+│                                            save/cancel/new-deal handlers; filter input inline in template)
+│
+├── DealList                               (smart-ish — resource() list, passes filtered deals down)
+│   └── DealListItem  *N                   (dumb — summary + value + StageB
+… (output truncated)
+````
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deals-page.ts`
+
+**Input:**
+
+- endLine: `250`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\pages\deals-page\deals-page.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  resource,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatFormField, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { DealsApi } from '../../data/deals-api';
+import { MOCK_DEALS } from '../../data/mock-deals';
+import { DealList } from '../../components/deal-list/deal-list';
+import { DealView } from '../../components/deal-view/deal-view';
+import {
+  DealEditForm,
+  IMayHaveUnsavedChanges,
+} from '../../components/deal-edit-form/deal-edit-form';
+import { Deal } from '../../models/deal.model';
+import { NeverPipe } from '@shared/pipes/never-pipe';
+
+@Component({
+  imports: [
+    DealList,
+    DealView,
+    DealEditForm,
+    MatButton,
+    MatFormField,
+    MatPrefix,
+    MatInput,
+    MatIcon,
+    MatProgressSpinner,
+    MatCard,
+    MatCardContent,
+    NeverPipe
+  ],
+  selector: 'app-deals-page',
+  styles: ``,
+  templateUrl: './deals-page.html',
+
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class DealsPage {
+  private readonly dealsApi = inject(DealsApi);
+  private readonly router = inject(Router);
+
+  // Bound automatically from the ':id' route param via withComponentInputBinding().
+  readonly id = input<string>('1');
+
+  // readonly deals = signal<ReadonlyArray<Deal>>(MOCK_DEALS);
+  readonly deals = signal(MOCK_DEALS);
+
+  // deal = signal<Deal>(MOCK_DEALS[0]);
+  selectedDeal = signal<Deal | undefined>(undefined);
+
+  protected readonly filterText = signal('');
+  protected readonly displayMode = signal<'edit' | 'view' | 'create'>('view');
+
+  protec
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `implementation rules.md`
+
+**Input:**
+
+- endLine: `200`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\planning-sessions\implementation rules.md`
+- startLine: `1`
+
+**Result:**
+
+```
+
+
+
+
+# mock data first, validate ui first
+- Separate view model design from domain model / api integration
+    - design and clarify ui view and models first
+    - use flat mock fake data to experiment / verify the ui first
+    - we want ability to work freely on ui before relying
+
+# separate by rate of possible changes (SRP/OpenClosed)
+- separate layers/responsibilitys by fast/slow changing dimensions
+  - is it hardcoded, is it config/dict, is it dynamic param/input
+  - component should not keep providing the same unchaning data to child if child can have/get in its own responsibility 
+
+# Use hard tools for consistency: 
+
+- always use ng generate ( with default options ) for creating angular artifacts (components, services, etc.)
+
+- run prettier --write only on generated/changed files
+
+- run eslint and tscheck - only fix problems related to or blocking current change - mention there are other problems to user but not fix them
+
+
+# HTML / Template
+- prefer reusing existing shared, shared ui or material design components before creating your own.
+- use modern angular syntax per #angular.instructions
+- prefer flat declarative structure, do create deeply nested html componennts without specific roles
+- prefer declarative flat component for static hierarchy composing via ng-content + optional/default [select=] slots instead of multiple configuration flags
+- prefer ng-template if wrapping compoent owns logic or context that composed code might use 
+
+
+# CSS
+- if parent component needs to change styles of child - child should expose css variable with design token and default value, and parent can set override (like angular DI but for CSS)
+- prefer existing material components with options like apperance, dont use ::ng-deep - use proper angular material design tokens (refer to docs)
+- instead of multiple flags/inputs/selectors prefer child ::host([variant="..."]) with single responsiblity semantic display variants 
+
+
+# Aria a11y wcag 
+- c
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `2026-09-23-poczatkowa-architektura-zalozenia.md`
+
+**Input:**
+
+- endLine: `200`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\architecture-descision-record\2026-09-23-poczatkowa-architektura-zalozenia.md`
+- startLine: `1`
+
+**Result:**
+
+```
+---
+title: Plan Architektury
+date: 2026-09-23
+status: planowany
+---
+
+# Plan Architektury
+...
+
+
+# Uzasadnienie
+...
+
+
+# Alternatywy
+...
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `app.config.ts`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\app.config.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import {
+  ApplicationConfig,
+  provideBrowserGlobalErrorListeners,
+  provideZoneChangeDetection,
+} from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { routes } from './app.routes';
+import { provideClientHydration } from '@angular/platform-browser';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { BASE_URL } from './core/tokens/base-url.token';
+import { urlInterceptor } from './core/interceptors/url.interceptor';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideRouter(routes, withComponentInputBinding()),
+    // Order matters: authInterceptor sits closest to the backend so it can swallow 401s
+    // before errorInterceptor also shows a snackbar for them.
+    provideHttpClient(withInterceptors([urlInterceptor, errorInterceptor, authInterceptor])),
+    { provide: BASE_URL, useValue: 'http://localhost:3000/api' },
+    provideClientHydration(),
+    provideAnimationsAsync(),
+  ],
+};
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deal-edit-form.ts`
+
+**Input:**
+
+- endLine: `200`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\components\deal-edit-form\deal-edit-form.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import {
+  Component,
+  InjectionToken,
+  input,
+  linkedSignal,
+  output,
+  Provider,
+  signal,
+  viewChild,
+} from '@angular/core';
+import {
+  MatCard,
+  MatCardHeader,
+  MatCardTitle,
+  MatCardContent,
+  MatCardActions,
+} from '@angular/material/card';
+import {
+  MatFormField,
+  MatLabel,
+  MatHint,
+  MatError,
+  MAT_FORM_FIELD_DEFAULT_OPTIONS,
+  MatFormFieldDefaultOptions,
+  MatFormFieldAppearance,
+} from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatButton } from '@angular/material/button';
+import { Deal, DealDraft, DealStage } from '../../models/deal.model';
+import { ControlContainer, FormsModule, NgForm, NgModel } from '@angular/forms';
+import { provideFormsConfiguration } from '@core/providers';
+
+// Static option list — no domain source for the full stage set yet.
+const STAGES: readonly DealStage[] = [
+  'new',
+  'proposal',
+  'negotiation',
+  'closed-won',
+  'closed-lost',
+];
+
+export interface IMayHaveUnsavedChanges {
+  hasUnsavedChanges(): boolean;
+}
+
+export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>(
+  'IMayHaveUnsavedChanges',
+  // { factory: () => ({ hasUnsavedChanges: () => false }) },
+);
+
+@Component({
+  imports: [
+    FormsModule,
+    MatCard,
+    MatCardHeader,
+    MatCardTitle,
+    MatCardContent,
+    MatCardActions,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatSelect,
+    MatOption,
+    MatCheckbox,
+    MatButton,
+    MatHint,
+    MatError,
+  ],
+  selector: 'app-deal-edit-form',
+  styles: ``,
+  template: `
+    <form #formRef>
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Edit Deal</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content class="grid! grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Title</mat-label>
+            <inp
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `local-error.token.ts`
+
+**Input:**
+
+- endLine: `40`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\tokens\local-error.token.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { HttpContextToken } from '@angular/common/http';
+
+// Set to true on a request's HttpContext to opt out of the global ErrorInterceptor snackbar.
+export const LOCAL_ERROR = new HttpContextToken<boolean>(() => false);
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deal-view.ts`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\components\deal-view\deal-view.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { Component, input, output } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import {
+  MatCard,
+  MatCardContent,
+  MatCardHeader,
+  MatCardActions,
+  MatCardTitle,
+} from '@angular/material/card';
+import { MatButton } from '@angular/material/button';
+import { Deal } from '../../models/deal.model';
+import { StageBadge } from '../stage-badge/stage-badge';
+
+@Component({
+  imports: [
+    CurrencyPipe,
+    StageBadge,
+    MatCard,
+    MatCardHeader,
+    MatCardTitle,
+    MatCardContent,
+    MatCardActions,
+    MatButton,
+  ],
+  selector: 'app-deal-view',
+  styles: ``,
+  template: `
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title class="flex flex-1 items-center justify-between gap-4">
+          <span>{{ deal().title }}</span>
+          <app-stage-badge [stage]="deal().stage" />
+        </mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (deal().description) {
+          <p class="text-body-medium text-on-surface-variant">{{ deal().description }}</p>
+        }
+
+        <dl class="mt-4 grid grid-cols-3 gap-4">
+          <div>
+            <dt class="text-label-large font-medium">Value</dt>
+            <dd class="mt-1 text-body-large">
+              {{ deal().value | currency: 'USD' : 'symbol' : '1.0-0' }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-label-large font-medium">Contact</dt>
+            <dd class="mt-1 text-body-large">{{ deal().contact || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-label-large font-medium">Public</dt>
+            <dd class="mt-1 text-body-large">{{ deal().isPublic ? 'Yes' : 'No' }}</dd>
+          </div>
+        </dl>
+      </mat-card-content>
+
+      <mat-card-actions align="end" class="mt-4">
+        <button matButton="outlined" (click)="edit.emit()">Edit</button>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="mt-4">
+      <mat-card-content class="text-body-medium text-on-surface-variant">
+    
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `error.interceptor.ts`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\core\interceptors\error.interceptor.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { EMPTY, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { components } from '../model/api.model';
+import { LOCAL_ERROR } from '../tokens/local-error.token';
+
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const snackBar = inject(MatSnackBar);
+
+  return next(req).pipe(
+    catchError((error: unknown) => {
+      if (req.context.get(LOCAL_ERROR)) {
+        return throwError(() => error);
+      }
+
+      snackBar.open(extractMessage(error), 'Dismiss', { duration: 5000 });
+      return EMPTY; // Swallow error!
+    }),
+  );
+};
+
+// Server errors follow the ApiError schema; anything else (e.g. network failure) gets a generic message.
+function extractMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const apiError = error.error as components['schemas']['ApiError'] | undefined;
+    return apiError?.error?.message ?? error.message ?? 'Unexpected error occurred.';
+  }
+  return 'Unexpected error occurred.';
+}
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deal.mapper.ts`
+
+**Input:**
+
+- endLine: `100`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\data\deal.mapper.ts`
+- startLine: `1`
+
+**Result:**
+
+```
+import { components } from '../../../core/model/api.model';
+import { Deal, DealTask } from '../models/deal.model';
+
+type ApiDeal = components['schemas']['Deal'];
+type ApiDealUpdateRequest = components['schemas']['DealUpdateRequest'];
+type ApiTask = components['schemas']['Task'];
+type ApiTaskCreateRequest = components['schemas']['TaskCreateRequest'];
+type ApiTaskUpdateRequest = components['schemas']['TaskUpdateRequest'];
+
+export interface TaskDraft {
+  readonly title: string;
+  readonly dueDate?: string;
+  readonly priority?: DealTask['priority'];
+}
+
+// API list/get-deal responses never embed tasks — callers use DealsApi.getTasks() separately.
+export function toDomainDeal(apiDeal: ApiDeal): Deal {
+  return {
+    id: apiDeal.id ?? '',
+    title: apiDeal.title ?? '',
+    value: apiDeal.value ?? 0,
+    stage: apiDeal.stage ?? 'new',
+    contact: apiDeal.contactId ?? '',
+    description: apiDeal.description ?? '',
+    isPublic: apiDeal.public ?? false,
+    tasks: [],
+  };
+}
+
+export function toDealUpdateRequest(patch: Partial<Deal>): ApiDealUpdateRequest {
+  const request: ApiDealUpdateRequest = {};
+
+  if (patch.title !== undefined) request.title = patch.title;
+  if (patch.value !== undefined) request.value = patch.value;
+  if (patch.stage !== undefined) request.stage = patch.stage;
+  if (patch.description !== undefined) request.description = patch.description;
+  if (patch.contact !== undefined) request.contactId = patch.contact;
+  if (patch.isPublic !== undefined) request.public = patch.isPublic;
+
+  return request;
+}
+
+export function toDomainTask(apiTask: ApiTask): DealTask {
+  return {
+    id: apiTask.id ?? '',
+    title: apiTask.title ?? '',
+    priority: apiTask.priority ?? 'medium',
+    done: apiTask.completed ?? false,
+    dueDate: apiTask.dueDate,
+  };
+}
+
+export function toTaskCreateRequest(draft: TaskDraft): ApiTaskCreateRequest {
+  return {
+    title: draft.title,
+    dueDate: draft.dueDate,
+    priority: dr
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deals-page.html`
+
+**Input:**
+
+- endLine: `120`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\pages\deals-page\deals-page.html`
+- startLine: `1`
+
+**Result:**
+
+```
+<div class="mx-auto max-w-6xl p-6">
+  <header class="mb-6 flex items-center justify-between">
+    <h1 class="text-headline-medium font-semibold">Deals</h1>
+    <button matButton="filled" (click)="startNewDeal()">New Deal</button>
+  </header>
+
+  <div ngModelGroup="extras">
+    <input type="hidden" ngModel value="Banana" name="tajne" />
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
+    <aside class="flex flex-col gap-4">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+          matInput
+          placeholder="Filter deals..."
+          [value]="filterText()"
+          (input)="onFilterInput($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      @if (dealsResource.isLoading()) {
+        <div class="flex justify-center">
+          <mat-progress-spinner diameter="32" mode="indeterminate" />
+        </div>
+      } @else if (dealsResource.error()) {
+        <p class="text-body-medium text-error">Couldn't load deals. Please try again.</p>
+      } @else if (dealsResource.value().length === 0) {
+        <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
+      } @else {
+        <app-deal-list
+          [deals]="dealsResource.value()"
+          [selectedId]="id()"
+          (dealSelected)="selectDeal($event)"
+        />
+      }
+    </aside>
+
+    <section>
+      @let mode = displayMode();
+
+      @if (mode == 'view') {
+        @if (dealResource.value(); as deal) {
+          <app-deal-view [deal]="deal" (edit)="startEdit()" />
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Select a deal to view its details.
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else if (mode == 'edit') {
+        @if (dealResource.value(); as deal) {
+          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cance
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+I've reviewed the repo conventions (Angular 22, signals/resource/rxResource, no NgRx installed), the accepted  feature plan, current // code, the /mapper, server routes (`deals.ts`, `tasks.ts`), and error/token conventions. Here's the state architecture proposal.
+
+## 1. State Inventory
+
+| State | Kind | Current | Notes |
+|---|---|---|---|
+|  | LOCAL UI / PAGE |  on  | fine as-is |
+|  (`:id`) | URL STATE | route param →  | fine as-is |
+|  (view/edit/create) | **currently LOCAL UI**, candidate URL STATE |  | see §3 decision |
+| deals list (search results) | REMOTE STATE |  () | fine as-is |
+| selected deal detail | REMOTE STATE |  derived via `.find()` on the **list** | ⚠️ not a real per-id fetch |
+| tasks for selected deal | REMOTE STATE | **not wired** — API exists (), UI is a placeholder | new |
+| deal edit draft | DRAFT STATE |  in  | fine as-is |
+| new-task draft | DRAFT STATE | not built yet | new |
+| save-deal async status | ASYNC OP STATE | **missing** —  only mutates a local mock array, never calls  | gap |
+| create-deal async status | ASYNC OP STATE | **missing**, and **server has no `POST /deals`** | blocked — see §6 |
+| add/update/delete-task async status | ASYNC OP STATE, per-task for update/delete | not built yet | new |
+| unsaved-changes / dirty | DERIVED |  token + `formRef().dirty`, checked manually in  | works for in-app nav only, not browser back/refresh |
+
+## 2. Sources of Truth
+
+```text
+dealId          source: URL (:id)                    lifetime: route
+filterText      source: DealsPage signal              lifetime: page
+deal (detail)   source: server, via DealsApi.getDeal   lifetime: route (deal subtree)
+tasks           source: server, via DealsApi.getTasks  lifetime: route (deal subtree)
+draft           source: DealEditForm linkedSignal(deal) lifetime: edit session
+```
+
+⚠️ 
+
+ | works for in-app nav only, not browser back/refresh |
+
+## 2. Sources of Truth
+
+```text
+dealId          source: URL (:id)                    lifetime: route
+filterText      source: DealsPage signal              lifetime: page
+deal (detail)   source: server, via DealsApi.getDeal   lifetime: route (deal subtree)
+tasks           source: server, via DealsApi.getTasks  lifetime: route (deal subtree)
+draft           source: DealEditForm linkedSignal(deal) lifetime: edit session
+```
+
+⚠️ Current bug:  re-derives "the selected deal" from the **already-fetched list** (`dealsResource.value().find(...)`) instead of an independent  call. Two sources risk drifting (e.g. filtering the list clears it, then selection breaks) and it can never carry . **Recommend** an independent resource keyed by .
+
+## 3. Open decision — should  move into the URL?
+
+Applying §3's test — *"would copying this URL reproduce the same view?"* — yes for edit/create. Recommendation:
+
+```text
+/deals            list only
+/deals/new        create mode
+/deals/:id         view mode
+/deals/:id/edit    edit mode
+```
+
+This removes  as duplicated local state (derived from route instead), makes edit/create bookmarkable/shareable, and lets a real `CanDeactivate` guard protect against browser back/refresh/reload — not just the in-component check in . This changes route structure, so I'm flagging it rather than doing it silently.
+
+## 4. Proposed store: `DealDetailStore`
+
+No NgRx is installed (`package.json` has no `@ngrx/*`), so per §"respect actual repository version" this is a **plain injectable class using signals/resource**, not a SignalStore. Coordination needs (deal + tasks + per-task async ops + save/dirty, consumed by /`DealEditForm`/future task components) cross the §14 threshold to justify a store instead of page-local signals.
+
+Scope: provided in `Route.providers` for the `:id` (and ) subtree — created on entering a deal, destroyed on leaving.
+
+```text
+DealDetailStore  [route-scoped]
+
+STATE READS
+deal()            — resource-backed, keyed by dealId
+tasks()           — resource-backed, keyed by dealId
+saveState()       — 'idle' | 'saving' | 'saved' | 'error'
+taskOpState(id)   — per-task 'idle' | 'pending' | 'error'
+dealVM()          — computed: deal + tasks merged into the domain `Deal` shape
+
+COMMANDS
+save(patch)          — exhaust semantics (ignore re-trigger while saving)
+addTask(draft)        — exhaust semantics
+toggleTask(id)        — per-id, concurrent tasks independent
+deleteTask(id)        — per-id
+retryLoad()
+
+INTERNAL
+DealsApi calls, mapper, resource wiring
+```
+
+## 5. State Topology
+
+```text
+URL: /deals/:id(/edit)
+└── dealId
+      │
+      ▼
+DealDetailStore [route scoped]
+│
+├── remote: deal        (resource ← DealsApi.getDeal(dealId))
+├── remote: tasks       (resource ← DealsApi.getTasks(dealId))
+├── async: saveState
+├── async: taskOpState(id)
+└── computed: dealVM
+      │
+      ├──────────► DealView (read-only)
+      ├──────────► DealEditForm (draft, save())
+      └──────────► TaskList / TaskEditList (addTask/toggleTask/deleteTask)
+
+DealsPage (unchanged)
+├── local: filterText
+└── remote: dealsResource (rxResource, list search) — unaffected
+```
+
+## 6. Async Workflow Table
+
+| Operation | Trigger | Concurrency | Error owner |
+|---|---|---|---|
+| load deal |  change | latest wins | page (404 → inline "not found", not global toast) |
+| load tasks |  change | latest wins | store → inline error in task panel |
+| save deal | Save click | **exhaust** (block re-click while saving) | form (validation) / global (5xx) |
+| create deal | New Deal + Save | — | **blocked: server has no `POST /deals`** |
+| add task | Add-task submit | exhaust | inline in task panel |
+| toggle/delete task | row action | per-id, concurrent | inline per-row |
+
+## 7. Error Strategy
+
+- Keep the existing global /snackbar for unexpected/network/5xx.
+- Use the existing  context token on **mutating** deal/task requests so `DealDetailStore` can show inline errors (validation, conflict) instead of a generic toast.
+- Deal-not-found (404) should be a page-level inline state, not a toast — same pattern already used for  in the template.
+
+## 8. Blocked/deferred items
+
+- **`POST /deals` doesn't exist server-side** —  can't be made real without a server change. Options: (a) add the endpoint, (b) keep "New Deal" local-only/deferred for now.
+- Promoting  into routes (§3) is a routing change beyond this skill's scope — needs your go-ahead.
+- A real `CanDeactivate` guard (reusing ) for browser back/refresh isn't in place yet — recommend adding once routes are settled.
+
+## 9. Incremental slices
+
+```text
+1. Fix dealResource → independent DealsApi.getDeal(id) call (drop the .find() hack)
+2. Wire saveDeal() to DealsApi.updateDeal + saveState (idle/saving/saved/error)
+3. Add tasks resource + read-only TaskList in DealView
+4. Add addTask/toggleTask/deleteTask + per-task op state + TaskEditList
+5. Promote deal+tasks+async state into DealDetailStore, route-provided
+6. (optional) Move displayMode into routes + add CanDeactivate guard
+7. (blocked) Wire createDeal once POST /deals exists
+```
+
+---
+
+Please confirm before I save this plan and start implementing: 
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="generic" data-tool-name="vscode_askQuestions"><details>
+<summary>Tool use: **vscode_askQuestions**</summary>
+
+Analyzing your answers...
+
+**Input:**
+
+- questions:
+
+```
+[
+  {
+    "header": "displayMode → URL",
+    "options": [
+      {
+        "label": "Yes, promote to routes",
+        "recommended": true
+      },
+      {
+        "label": "No, keep local displayMode signal as-is"
+      }
+    ],
+    "question": "Promote view/edit/create into routes (/deals/new, /deals/:id, /deals/:id/edit)?"
+  },
+  {
+    "header": "DealDetailStore",
+    "options": [
+      {
+        "label": "Introduce DealDetailStore now",
+        "recommended": true
+      },
+      {
+        "label": "Keep page-local signals, revisit later"
+      }
+    ],
+    "question": "Introduce a route-scoped plain-service DealDetailStore for deal+tasks state, or keep everything as page-local signals for now?"
+  },
+  {
+    "header": "Create-deal gap",
+    "options": [
+      {
+        "label": "Add the server endpoint too"
+      },
+      {
+        "label": "Leave create-deal local/mock and defer",
+        "recommended": true
+      },
+      {
+        "label": "Remove 'New Deal' entry point for now"
+      }
+    ],
+    "question": "Server has no POST /deals. How should createDeal() be handled?"
+  },
+  {
+    "header": "CanDeactivate guard",
+    "options": [
+      {
+        "label": "Yes, add it in this pass",
+        "recommended": true
+      },
+      {
+        "label": "Defer to a later pass"
+      }
+    ],
+    "question": "Add a real CanDeactivate guard (using existing IMayHaveUnsavedChanges) for browser back/refresh protection?"
+  }
+]
+```
+
+
+**Result:**
+
+```
+{"answers":{"displayMode → URL":{"selected":["Yes, promote to routes"],"freeText":null,"skipped":false},"DealDetailStore":{"selected":["Introduce DealDetailStore now"],"freeText":null,"skipped":false},"Create-deal gap":{"selected":["Remove 'New Deal' entry point for now"],"freeText":null,"skipped":false},"CanDeactivate guard":{"selected":["Yes, add it in this pass"],"freeText":null,"skipped":false}}}
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="write" data-tool-name="create_file"><details>
+<summary>Tool use: **create_file**</summary>
+
+Create File
+
+**Input:**
+
+- content:
+
+````
+# State runtime architecture: `deals` feature — deals + tasks
+
+Date: 2026-09-25
+Status: accepted
+
+## Behavioral input
+
+Design the runtime state architecture for the `deals` feature's master-detail view, extending it to
+cover per-deal tasks (list/add/toggle/delete), which were deferred as a placeholder in the original
+`2026-09-23-deals-master-detail.md` component plan.
+
+## State Inventory
+
+| State | Kind | Notes |
+|---|---|---|
+| `filterText` | LOCAL UI / PAGE | unchanged, stays on `DealsPage` |
+| `dealId` | URL STATE | route param, unchanged |
+| view/edit/create mode | **URL STATE (new)** | previously a local `displayMode` signal — promoted to routes |
+| deals list (search results) | REMOTE STATE | unchanged (`rxResource` on `DealsPage`) |
+| selected deal detail | REMOTE STATE | moves from list-derived `.find()` to an independent per-id fetch, owned by `DealDetailStore` |
+| tasks for selected deal | REMOTE STATE (new) | owned by `DealDetailStore` |
+| deal edit draft | DRAFT STATE | unchanged, stays local to `DealEditForm` (`linkedSignal`) |
+| new-task draft | DRAFT STATE (new) | local to the task-add UI |
+| save-deal async status | ASYNC OP STATE (new) | owned by `DealDetailStore` |
+| add/toggle/delete-task async status | ASYNC OP STATE (new) | owned by `DealDetailStore`, per-task for toggle/delete |
+| unsaved-changes / dirty | DERIVED | existing `IMayHaveUnsavedChanges` token, now also backing a `CanDeactivate` guard |
+| create-deal | — | **removed from scope** — server has no `POST /deals`; "New Deal" entry point is removed until the endpoint exists |
+
+## Sources of Truth
+
+```text
+dealId
+  source: URL (:id route param)
+  lifetime: route
+
+mode (view/edit)
+  source: URL (route: /deals/:id vs /deals/:id/edit)
+  lifetime: route
+
+filterText
+  source: DealsPage local signal
+  lifetime: page
+
+deal (detail)
+  source: server, via DealsApi.getDeal(id)
+  representation: DealDetailStore resource
+  lifetime: deal-detail route subtree
+
+tasks
+  source: server, via DealsApi.getTasks(id)
+  representation: DealDetailStore resource
+  lifetime: deal-detail route subtree
+
+draft (edit form)
+  source: DealEditForm linkedSignal(deal)
+  lifetime: edit session
+```
+
+Fixes a pre-existing drift risk: `dealResource` previously derived "the selected deal" from the
+already-loaded, filterable **list** (`dealsResource.value().find(...)`), which can never carry
+`tasks` and breaks if the list is filtered out from under the selection. It becomes an independent
+fetch.
+
+## URL state / routing changes
+
+```text
+/deals              list only, no selection
+/deals/:id           view mode
+/deals/:id/edit      edit mode
+```
+
+- "New Deal" entry point removed (create-deal is out of scope — no backend support).
+- `displayMode` signal is deleted from `DealsPage`; mode is derived from which route is active.
+- This is a routing-shape change coordinated with the accepted `feature-pages` component plan —
+  flagged here since it originates from the state architecture decision (§3 URL-state heuristic:
+  edit mode is bookmark/back-forward relevant).
+
+## State Topology
+
+```text
+URL: /deals/:id or /deals/:id/edit
+└── dealId
+      │
+      ▼
+DealDetailStore [route scoped, plain injectable — no NgRx installed]
+│
+├── remote: deal          (resource ← DealsApi.getDeal(dealId))
+├── remote: tasks         (resource ← DealsApi.getTasks(dealId))
+├── async: saveState       ('idle' | 'saving' | 'saved' | 'error')
+├── async: taskOpState(id) ('idle' | 'pending' | 'error')
+└── computed: dealVM       (deal + tasks merged into the domain Deal shape)
+      │
+      ├──────────► DealView (read-only + read-only task list)
+      ├──────────► DealEditForm (draft, save())
+      └──────────► TaskEditList (addTask/toggleTask/deleteTask)
+
+DealsPage (mostly unchanged)
+├── local: filterText
+└── remote: dealsResource (rxResource, list search)
+```
+
+## Provider Topology
+
+```text
+Application injector
+│
+├── HttpClient (existing interceptor chain: url → error → auth)
+└── DealsApi (feature data service)
+      │
+      ▼
+Deal-detail route injector  (Route.providers on ':id' subtree)
+    └── DealDetailStore
+```
+
+`DealDetailStore` is provided via `Route.providers` on the `:id` route so it is created on entering
+a deal and destroyed on leaving — no shared/root lifetime, no manual reset logic needed.
+
+## Store contract
+
+```text
+DealDetailStore  [route-scoped]
+
+STATE READS
+deal()             — Resource<Deal>
+tasks()            — Resource<readonly DealTask[]>
+saveState()        — 'idle' | 'saving' | 'saved' | 'error'
+taskOpState(id)    — 'idle' | 'pending' | 'error'
+dealVM()           — computed: deal merged with tasks
+
+COMMANDS
+save(patch: Partial<Deal>)
+addTask(draft: TaskDraft)
+toggleTask(id: string)
+deleteTask(id: string)
+retryLoad()
+
+INTERNAL
+DealsApi calls, deal.mapper, resource wiring
+```
+
+Consumers (`DealView`, `DealEditForm`, `TaskEditList`) inject the store rather than receiving deal
+data purely via `@Input` — justified because task mutations must invalidate/refresh state shared
+across three sibling components (§14: several consumers + coordination between operations).
+
+## Resource decisions
+
+- `deal`: `resource()` keyed by `dealId` (independent `DealsApi.getDeal` call — replaces the
+  `.find()`-on-list hack).
+- `tasks`: `resource()` keyed by `dealId`, reloaded after any task mutation succeeds.
+- Both use latest-wins semantics inherent to `resource()`/`rxResource()` re-triggering on param
+  change — no manual cancellation needed.
+
+## RxJS boundaries
+
+No new RxJS usage introduced. `DealsApi` methods stay Observable-returning (HTTP boundary);
+`DealDetailStore` consumes them via `resource`/`rxResource` and exposes Signals outward. No
+`rxMethod` — none of the new operations need debounce/switch/polling semantics beyond what
+`resource()` already provides.
+
+## Async workflows & concurrency
+
+| Operation | Trigger | Concurrency | Error owner |
+|---|---|---|---|
+| load deal | `dealId` change | latest wins (resource default) | page — 404 renders inline "not found", not a global toast |
+| load tasks | `dealId` change | latest wins (resource default) | store — inline error in task panel |
+| save deal | Save click | **exhaust** — ignore re-trigger while `saveState() === 'saving'` | form (validation) / global (5xx via interceptor) |
+| add task | Add-task submit | **exhaust** — disable submit while pending | inline in task panel |
+| toggle/delete task | row action | **per-id** — concurrent across different tasks | inline per-row |
+
+## HTTP / error architecture
+
+- Global `errorInterceptor` + snackbar stays the default for unexpected/network/5xx failures —
+  unchanged.
+- Deal/task mutation requests set the existing `LOCAL_ERROR` `HttpContext` token so
+  `DealDetailStore` can surface validation/conflict errors inline instead of a generic toast.
+- 404 on deal load is treated as page-level inline state (mirrors the existing
+  `dealsResource.error()` pattern already in `deals-page.html`), not routed through the global
+  toast.
+
+## Cache/persistence
+
+No caching/persistence layer beyond the resources' own lifetime (route-scoped). Tasks/deal data are
+not persisted client-side; they reload on every route entry. Revisit only if repeated
+navigation-driven refetching becomes a measured problem.
+
+## Route integration
+
+- `CanDeactivate` guard added on the `:id/edit` route, depending only on the existing
+  `IMayHaveUnsavedChanges` capability (narrow interface, not the concrete `DealEditForm`) — covers
+  browser back/refresh/close, not just the in-app check currently done manually in
+  `DealsPage.selectDeal()`.
+- That manual check in `selectDeal()` is removed once the guard is wired, to avoid two competing
+  enforcement points for the same rule.
+
+## Implementation slices
+
+```text
+1. Add /deals/:id/edit route; derive mode from route instead of a displayMode signal;
+   remove "New Deal" button/createDeal() and the create-mode branch.
+2. Introduce DealDetailStore (route-provided): deal resource (real getDeal call) + saveState,
+   wire DealEditForm.save() through it.
+3. Add tasks resource + read-only task list rendering in DealView.
+4. Add addTask/toggleTask/deleteTask + per-task taskOpState + TaskEditList UI.
+5. Add CanDeactivate guard using IMayHaveUnsavedChanges; remove the manual
+   selectDeal() dirty-check.
+```
+
+Each slice should leave the app in a working state.
+
+## Verification scenarios
+
+```text
+Given a deal is selected and its detail request is still in flight
+When the user selects a different deal before it resolves
+Then the first deal's stale response cannot overwrite the second deal's detail (resource latest-wins).
+
+Given Save is already in progress on the edit form
+When the user clicks Save again
+Then no duplicate PUT request is sent (exhaust semantics).
+
+Given a task delete is pending for task A
+When the user toggles task B
+Then both operations proceed independently (per-id concurrency), neither blocks the other.
+
+Given the edit form has unsaved changes
+When the user navigates back or refreshes the browser
+Then the CanDeactivate guard blocks navigation, not just in-app link clicks.
+
+Given DealsApi.getDeal returns 404
+Then DealsPage renders an inline "deal not found" state, not a global error toast.
+```
+
+## Deferred complexity
+
+- Create-deal flow: blocked on server adding `POST /deals`. Out of scope until that endpoint
+  exists; "New Deal" entry point removed rather than left as dead/local-only code.
+- No optimistic updates for task toggle/delete — pessimistic (await server response) is simpler and
+  matches current risk level; revisit only if UX feedback demands it.
+
+````
+
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\docs\planning-sessions\2026-09-25-deals-tasks-state-runtime.md`
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 3 todos
+</details></tool-use>
+
+---
+
+_**User (2026-09-25 13:27:35Z)**_
+
+dealVM - replace with partial store selectors and use those in dealpage 
+
+---
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="search" data-tool-name="grep_search"><details>
+<summary>Tool use: **grep_search**</summary>
+
+Searched for regex `DealDetailStore|dealVM`, 7 results
+
+**Input:**
+
+- isRegexp: `true`
+- query: `DealDetailStore|dealVM`
+
+**Result:**
+
+```
+Found 7 matches in 1 file for "DealDetailStore|dealVM"
+
+docs/ai-sessions/2026-09-25_10-33-53Z-abstract-data-types-examples.md
+693:## 4. Proposed store: `DealDetailStore`
+700:DealDetailStore  [route-scoped]
+707:dealVM()          — computed: deal + tasks merged into the domain `Deal` shape
+727:DealDetailStore [route scoped]
+733:└── computed: dealVM
+758:- Use the existing  context token on **mutating** deal/task requests so `DealDetailStore` can show inline errors (validation, conflict) instead of a generic toast.
+774:5. Promote deal+tasks+async state into DealDetailStore, route-provided
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="search" data-tool-name="file_search"><details>
+<summary>Tool use: **file_search**</summary>
+
+Searched for files matching `**/deal-detail*.ts`, no matches
+
+**Input:**
+
+- query: `**/deal-detail*.ts`
+
+**Result:**
+
+```
+No files found
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="read" data-tool-name="read_file"><details>
+<summary>Tool use: **read_file**</summary>
+
+Read `deals-page.html`, lines 1 to 70
+
+**Input:**
+
+- endLine: `70`
+- filePath: `c:\Projects\sages-coi-angular-adv-0926\src\app\features\deals\pages\deals-page\deals-page.html`
+- startLine: `1`
+
+**Result:**
+
+```
+<div class="mx-auto max-w-6xl p-6">
+  <header class="mb-6 flex items-center justify-between">
+    <h1 class="text-headline-medium font-semibold">Deals</h1>
+    <button matButton="filled" (click)="startNewDeal()">New Deal</button>
+  </header>
+
+  <div ngModelGroup="extras">
+    <input type="hidden" ngModel value="Banana" name="tajne" />
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
+    <aside class="flex flex-col gap-4">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+          matInput
+          placeholder="Filter deals..."
+          [value]="filterText()"
+          (input)="onFilterInput($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      @if (dealsResource.isLoading()) {
+        <div class="flex justify-center">
+          <mat-progress-spinner diameter="32" mode="indeterminate" />
+        </div>
+      } @else if (dealsResource.error()) {
+        <p class="text-body-medium text-error">Couldn't load deals. Please try again.</p>
+      } @else if (dealsResource.value().length === 0) {
+        <p class="text-body-medium text-on-surface-variant">No deals match your filter.</p>
+      } @else {
+        <app-deal-list
+          [deals]="dealsResource.value()"
+          [selectedId]="id()"
+          (dealSelected)="selectDeal($event)"
+        />
+      }
+    </aside>
+
+    <section>
+      @let mode = displayMode();
+
+      @if (mode == 'view') {
+        @if (dealResource.value(); as deal) {
+          <app-deal-view [deal]="deal" (edit)="startEdit()" />
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Select a deal to view its details.
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else if (mode == 'edit') {
+        @if (dealResource.value(); as deal) {
+          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cance
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+Updated — the store now exposes narrow, independent selectors instead of one merged `dealVM`, so each consumer only depends on what it actually needs (§50 Interface Segregation).
+
+## Revised Store Contract: `DealDetailStore`
+
+```text
+DealDetailStore  [route-scoped]
+
+STATE READS (partial selectors, no merged VM)
+deal()              — resource-backed Deal (server shape, tasks: [])
+dealLoading()        — deal resource loading flag
+dealError()          — deal resource error (404 vs other)
+
+tasks()              — resource-backed readonly DealTask[]
+tasksLoading()
+tasksError()
+
+saveState()          — 'idle' | 'saving' | 'saved' | 'error'
+taskOpState(id)      — per-task 'idle' | 'pending' | 'error'
+
+COMMANDS
+save(patch)
+addTask(draft)
+toggleTask(id)
+deleteTask(id)
+retryLoadDeal()
+retryLoadTasks()
+```
+
+No `dealVM()` —  and  stay as two independent signals; nothing computes a combined domain object unless/until a real consumer needs both fields together.
+
+## Consumption in 
+
+```text
+mode = 'view'
+  → DealView    [deal]="store.deal()"                (unaware of tasks)
+  → TaskList    [tasks]="store.tasks()"               (unaware of deal fields)
+
+mode = 'edit'
+  → DealEditForm [deal]="store.deal()" (save)="store.save($event)"
+  → TaskEditList [tasks]="store.tasks()"
+                 (add)="store.addTask($event)"
+                 (toggle)="store.toggleTask($event)"
+                 (delete)="store.deleteTask($event)"
+```
+
+Loading/error handling in the template reads `store.dealLoading()/dealError()` and `store.tasksLoading()/tasksError()` independently — e.g. the deal panel can render while tasks are still loading, and a tasks-fetch failure doesn't block the deal view.
+
+## State Topology (updated)
+
+```text
+DealDetailStore [route scoped]
+│
+├── remote: deal()      (resource ← DealsApi.getDeal(dealId))
+├── remote: tasks()     (resource ← DealsApi.getTasks(dealId))
+├── async: saveState()
+├── async: taskOpState(id)
+│
+├──────────► DealView        [deal]
+├──────────► DealEditForm    [deal] (save)
+├──────────► TaskList        [tasks]
+└──────────► TaskEditList    [tasks] (add)(toggle)(delete)
+```
+
+This is still just the plan (no files created yet). Ready to save this to `planning-sessions` and start implementing the slices (independent  resource → wire  → tasks resource → task mutations → extract `DealDetailStore` → route restructure (`/deals/new`, `/deals/:id/edit`) → `CanDeactivate` guard), or do you want another revision pass first?
+
+_**Agent (copilot/claude-sonnet-5)**_
+
+<tool-use data-tool-type="task" data-tool-name="manage_todo_list"><details>
+<summary>Tool use: **manage_todo_list**</summary>
+
+Created 3 todos
+</details></tool-use>

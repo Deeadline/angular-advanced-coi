@@ -11,3 +11,11 @@ import { MatToolbar } from '@angular/material/toolbar';
 export class App {
   title = signal('');
 }
+
+// new Set([...new Set(), item]);
+
+// Es2026 Set operation
+
+// (new Set()).difference
+// (new Set()).intersection
+// (new Set()).union(new Set(item))
