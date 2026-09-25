@@ -87,7 +87,7 @@ export class DealsPage {
   }
 
   protected selectDeal(id: string): void {
-    this.editMode.set(false);
+    // this.editMode.set(false);
     this.router.navigate(['/deals', id]);
   }
 

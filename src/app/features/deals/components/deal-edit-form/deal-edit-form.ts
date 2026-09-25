@@ -1,4 +1,4 @@
-import { Component, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import {
   MatCard,
   MatCardHeader,
@@ -6,13 +6,13 @@ import {
   MatCardContent,
   MatCardActions,
 } from '@angular/material/card';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatHint } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatButton } from '@angular/material/button';
 import { Deal, DealDraft, DealStage } from '../../models/deal.model';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 
 // Static option list — no domain source for the full stage set yet.
 const STAGES: readonly DealStage[] = [
@@ -38,6 +38,7 @@ const STAGES: readonly DealStage[] = [
     MatOption,
     MatCheckbox,
     MatButton,
+    MatHint,
   ],
   selector: 'app-deal-edit-form',
   styles: ``,
@@ -50,12 +51,12 @@ const STAGES: readonly DealStage[] = [
       <mat-card-content class="grid! grid-cols-1 items-start gap-4 md:grid-cols-2">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Title</mat-label>
-          <input matInput placeholder="Deal title" [(ngModel)]="draft().title" />
+          <input matInput placeholder="Deal title" [ngModel]="draft().title" />
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Value ($)</mat-label>
-          <input matInput type="number" placeholder="0.00" [(ngModel)]="dealValue" />
+          <input matInput type="number" placeholder="0.00" [ngModel]="dealValue" />
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -74,7 +75,14 @@ const STAGES: readonly DealStage[] = [
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Description</mat-label>
-          <textarea matInput rows="4" placeholder="Add a description"></textarea>
+          <textarea
+            matInput
+            rows="4"
+            placeholder="Add a description"
+            [ngModel]="draft().description"
+            #modelRef="ngModel"
+          ></textarea>
+          <mat-hint> {{ modelRef.value?.length }}/ 100</mat-hint>
         </mat-form-field>
 
         <mat-checkbox class="mt-2">Public deal</mat-checkbox>
@@ -94,7 +102,16 @@ export class DealEditForm {
   readonly cancelled = output<void>();
 
   // linkedSignal -  Writable Computed - signal thats resets on inputs changes
+  // draft = linkedSignal<Deal | undefined>(this.deal);
+
+  modelRef = viewChild<NgModel>('modelRef');
+
   draft = linkedSignal<Deal>(() => (this.deal() ? { ...this.deal()! } : { ...DealDraft }));
+
+  constructor() {
+    // this.draft.set
+    // this.draft.update
+  }
 
   dealValue = signal('');
 
