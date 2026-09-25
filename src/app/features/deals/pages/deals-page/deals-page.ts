@@ -54,7 +54,7 @@ export class DealsPage {
   // deal = signal<Deal>(MOCK_DEALS[0]);
   deal = signal<Deal | undefined>(undefined);
 
-  // "Constructor"
+  // "Constructor" effect - always runs, Async, Auto-Tracks signals, untracks on destroy
   _dealEffect = effect(() => {
     // Signal.currentObserwator = this;
 
