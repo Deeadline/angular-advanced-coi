@@ -19,12 +19,14 @@ import { MatCard, MatCardContent } from '@angular/material/card';
 import { DealsApi, MOCK_DEALS } from '../../data/deals-api';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
+import { DealEditForm } from '../../components/deal-edit-form/deal-edit-form';
 import { Deal } from '../../models/deal.model';
 
 @Component({
   imports: [
     DealList,
     DealView,
+    DealEditForm,
     MatButton,
     MatFormField,
     MatPrefix,
@@ -71,28 +73,11 @@ export class DealsPage {
   });
 
   saveDeal(deal: Deal) {
-    // for (let i in this.deals()) {
-    //   if (this.deals()[i].id == deal.id) {
-    //     this.deals()[i] = deal; // mutation
-    //   }
-    // }
-
-    // this.deals.set // replace
-
-    // immutable update:
     this.deals.update((deals) => deals.map((d) => (d.id == deal.id ? deal : d)));
   }
 
   createDeal(draft: Omit<Deal, 'id'>) {
     const deal: Deal = { id: crypto.randomUUID(), ...draft };
-
-    // this.deals().push(deal); // mutation
-
-    // this.deals.set(this.deals()); // same reference - noop
-    // this.deals.update((deals) => {
-    //   deals.push(deal); // mutation
-    //   return deals;
-    // }); // same reference - noop
 
     this.deals.update((deals) => [...deals, deal]); // same reference - noop
   }
@@ -112,5 +97,9 @@ export class DealsPage {
 
   protected startNewDeal(): void {
     this.editMode.set(true);
+  }
+
+  protected cancelEdit(): void {
+    this.editMode.set(false);
   }
 }

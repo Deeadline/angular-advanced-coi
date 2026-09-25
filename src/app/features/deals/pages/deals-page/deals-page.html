@@ -35,11 +35,15 @@
 
     <section>
       @if (editMode()) {
-        <mat-card>
-          <mat-card-content class="text-body-medium text-on-surface-variant">
-            🚧 Edit form — coming in a later slice
-          </mat-card-content>
-        </mat-card>
+        @if (dealResource.value(); as deal) {
+          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cancelled)="cancelEdit()" />
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading Form ...
+            </mat-card-content>
+          </mat-card>
+        }
       } @else if (dealResource.hasValue()) {
         @if (dealResource.value(); as deal) {
           <app-deal-view [deal]="deal" (edit)="startEdit()" />

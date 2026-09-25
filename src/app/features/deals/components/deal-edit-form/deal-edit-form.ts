@@ -1,0 +1,82 @@
+import { Component, input, output } from '@angular/core';
+import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardActions } from '@angular/material/card';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatButton } from '@angular/material/button';
+import { Deal, DealStage } from '../../models/deal.model';
+
+// Static option list — no domain source for the full stage set yet.
+const STAGES: readonly DealStage[] = ['new', 'proposal', 'negotiation', 'closed-won', 'closed-lost'];
+
+@Component({
+  imports: [
+    MatCard,
+    MatCardHeader,
+    MatCardTitle,
+    MatCardContent,
+    MatCardActions,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatSelect,
+    MatOption,
+    MatCheckbox,
+    MatButton,
+  ],
+  selector: 'app-deal-edit-form',
+  styles: ``,
+  template: `
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Edit Deal</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content class="grid! grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Title</mat-label>
+          <input matInput placeholder="Deal title" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Value ($)</mat-label>
+          <input matInput type="number" placeholder="0.00" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Stage</mat-label>
+          <mat-select>
+            @for (stage of stages; track stage) {
+              <mat-option [value]="stage">{{ stage }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Contact</mat-label>
+          <input matInput placeholder="Contact name" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Description</mat-label>
+          <textarea matInput rows="4" placeholder="Add a description"></textarea>
+        </mat-form-field>
+
+        <mat-checkbox class="mt-2">Public deal</mat-checkbox>
+      </mat-card-content>
+
+      <mat-card-actions align="end" class="mt-4">
+        <button matButton="outlined" (click)="cancelled.emit()">Cancel</button>
+        <button matButton="filled" (click)="save.emit(deal())">Save</button>
+      </mat-card-actions>
+    </mat-card>
+  `,
+})
+export class DealEditForm {
+  readonly deal = input.required<Deal>();
+  readonly save = output<Deal>();
+  readonly cancelled = output<void>();
+
+  protected readonly stages = STAGES;
+}
