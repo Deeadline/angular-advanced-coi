@@ -6,7 +6,6 @@ import {
   MatFormFieldDefaultOptions,
 } from '@angular/material/form-field';
 
-
 /**
  * Provides shared Angular Material form-field configuration and validation
  * error-state behavior.
@@ -16,7 +15,7 @@ import {
  *
  * @example
  * ```ts
- * providers: [provideFormsConfiguration()]
+ * providers: [provideFormsConfiguration('outline', withUnsavedChangesTrackting() )]
  * ```
  *
  * @example
@@ -26,8 +25,10 @@ import {
  */
 export function provideFormsConfiguration(
   appearance: MatFormFieldAppearance = 'outline',
+  ...features: FormProviderFeature[]
 ): Provider {
   return [
+    ...features,
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: {
@@ -36,4 +37,10 @@ export function provideFormsConfiguration(
     },
     { provide: ErrorStateMatcher, useClass: ShowOnDirtyErrorStateMatcher },
   ];
+}
+
+interface FormProviderFeature {}
+
+function withUnsavedChangesTrackting(): FormProviderFeature {
+  return [];
 }

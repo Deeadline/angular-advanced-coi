@@ -123,7 +123,7 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
 
         <mat-card-actions align="end" class="mt-4">
           <button matButton="outlined" (click)="cancelled.emit()">Cancel</button>
-          <button matButton="filled" (click)="save.emit(draft())">Save</button>
+          <button matButton="filled" (click)="onSave()">Save</button>
         </mat-card-actions>
       </mat-card>
     </form>
@@ -160,6 +160,7 @@ export class DealEditForm implements IMayHaveUnsavedChanges {
 
   onSave() {
     this.formRef()?.valid;
+    this.save.emit(this.draft());
   }
 
   constructor() {

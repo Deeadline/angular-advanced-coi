@@ -94,6 +94,7 @@ export class DealsPage {
 
   // Capability / Role
   editorRef = viewChild(IMayHaveUnsavedChanges);
+  // dirtyChildren = injectChildrenWithUnsavedChanges()
 
   protected selectDeal(id: string): void {
     if (this.editorRef()?.hasUnsavedChanges()) return;
