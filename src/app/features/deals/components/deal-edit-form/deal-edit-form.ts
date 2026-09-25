@@ -4,6 +4,7 @@ import {
   input,
   linkedSignal,
   output,
+  Provider,
   signal,
   viewChild,
 } from '@angular/core';
@@ -14,13 +15,23 @@ import {
   MatCardContent,
   MatCardActions,
 } from '@angular/material/card';
-import { MatFormField, MatLabel, MatHint, MatError } from '@angular/material/form-field';
+import {
+  MatFormField,
+  MatLabel,
+  MatHint,
+  MatError,
+  MAT_FORM_FIELD_DEFAULT_OPTIONS,
+  MatFormFieldDefaultOptions,
+  MatFormFieldAppearance,
+} from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatButton } from '@angular/material/button';
 import { Deal, DealDraft, DealStage } from '../../models/deal.model';
 import { ControlContainer, FormsModule, NgForm, NgModel } from '@angular/forms';
+import { ErrorStateMatcher, ShowOnDirtyErrorStateMatcher } from '@angular/material/core';
+import { provideFormsConfiguration } from '@core/providers';
 
 // Static option list — no domain source for the full stage set yet.
 const STAGES: readonly DealStage[] = [
@@ -56,8 +67,8 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
     MatCheckbox,
     MatButton,
     MatHint,
-    MatError
-],
+    MatError,
+  ],
   selector: 'app-deal-edit-form',
   styles: ``,
   template: `
@@ -68,17 +79,17 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
         </mat-card-header>
 
         <mat-card-content class="grid! grid-cols-1 items-start gap-4 md:grid-cols-2">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field subscriptSizing="dynamic">
             <mat-label>Title</mat-label>
             <input matInput placeholder="Deal title" [ngModel]="draft().title" name="title" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field subscriptSizing="dynamic">
             <mat-label>Value ($)</mat-label>
             <input matInput type="number" placeholder="0.00" [ngModel]="dealValue" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field subscriptSizing="dynamic">
             <mat-label>Stage</mat-label>
             <mat-select>
               @for (stage of stages; track stage) {
@@ -87,18 +98,19 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field subscriptSizing="dynamic">
             <mat-label>Contact</mat-label>
             <input matInput placeholder="Contact name" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field appearance="fill" subscriptSizing="dynamic">
             <mat-label>Description</mat-label>
             <textarea
               matInput
               rows="4"
               placeholder="Add a description"
-              [ngModel]="draft().description" minlength="3"
+              [ngModel]="draft().description"
+              minlength="3"
               name="description"
               #modelRef="ngModel"
             ></textarea>
@@ -121,6 +133,7 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
       provide: IMayHaveUnsavedChanges,
       useExisting: DealEditForm,
     },
+    provideFormsConfiguration('outline'),
   ],
 }) /* extends BaseWszystkoForm */
 /* There is no spoon */
