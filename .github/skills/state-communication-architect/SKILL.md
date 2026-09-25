@@ -184,3 +184,119 @@ PRESENTATION
 One component/service does not need one category only, but unrelated responsibilities should not accumulate accidentally.
 
 ---
+
+
+# 5. Value source decision
+
+## Hardcoded value
+
+Use when the value:
+
+- belongs permanently to the responsibility,
+- does not vary between instances,
+- is not business configuration,
+- changes only with code.
+
+Example:
+
+```text
+OrderStatusBadge owns its default icon mapping.
+```
+
+Do not pass an invariant through several parents.
+
+---
+
+## Dictionary / lookup table
+
+Use when:
+
+```text
+finite mapping
+declarative
+pure
+no runtime state
+```
+
+Examples:
+
+```text
+status → label
+status → icon
+document type → metadata
+```
+
+Prefer immutable data/functions over a service when there is no service responsibility.
+
+---
+
+## Configuration
+
+Use when the value:
+
+- varies by environment/application/feature setup,
+- is stable during a scope,
+- is not interactive state.
+
+Choose scope intentionally:
+
+```text
+module constant
+feature config
+InjectionToken config
+application config
+```
+
+Do not put configuration into mutable state merely because components need to read it.
+
+---
+
+## Input
+
+Use when:
+
+```text
+parent composition decides the value
+AND
+different component instances may legitimately receive different values
+```
+
+Inputs are explicit component API.
+
+Do not use input merely because the parent happens to know a value.
+
+---
+
+# 6. State ownership decision
+
+Use the **lowest stable owner that coordinates all writers/readers**.
+
+```text
+one component
+    ↓
+local state
+
+parent + one controlled child
+    ↓
+parent state + input/output or model
+
+several components in one subtree
+    ↓
+scoped provider/service
+
+several areas of one feature
+    ↓
+feature state/store/facade
+
+application-wide concern
+    ↓
+app-level service/store
+
+canonical remote state
+    ↓
+server/API + client representation/cache
+```
+
+Never promote state merely to avoid passing one input.
+
+---
