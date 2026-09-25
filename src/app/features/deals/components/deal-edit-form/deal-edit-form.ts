@@ -14,7 +14,7 @@ import {
   MatCardContent,
   MatCardActions,
 } from '@angular/material/card';
-import { MatFormField, MatLabel, MatHint } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatHint, MatError } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -56,7 +56,8 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
     MatCheckbox,
     MatButton,
     MatHint,
-  ],
+    MatError
+],
   selector: 'app-deal-edit-form',
   styles: ``,
   template: `
@@ -97,10 +98,11 @@ export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>
               matInput
               rows="4"
               placeholder="Add a description"
-              [ngModel]="draft().description"
+              [ngModel]="draft().description" minlength="3"
               name="description"
               #modelRef="ngModel"
             ></textarea>
+            <mat-error>Too short</mat-error>
             <mat-hint> {{ modelRef.value?.length }}/ 100</mat-hint>
           </mat-form-field>
 
