@@ -1,0 +1,70 @@
+<div class="mx-auto max-w-4xl p-6">
+  <a
+    routerLink="/contacts"
+    class="mb-4 inline-flex items-center gap-1 text-body-medium text-primary hover:underline"
+  >
+    <mat-icon class="text-base!">arrow_back</mat-icon>
+    Back to search
+  </a>
+
+  @if (contactResource.isLoading()) {
+    <div class="flex justify-center py-12">
+      <mat-progress-spinner diameter="32" mode="indeterminate" />
+    </div>
+  } @else if (contactResource.error()) {
+    <p class="text-body-medium text-error">Couldn't load this contact. Please try again.</p>
+  } @else if (contactResource.value(); as contact) {
+    <app-contact-detail-card [contact]="contact" />
+
+    <!-- 🚧 Placeholder — static mock data, read-only, no navigation -->
+    <mat-card class="mt-6">
+      <mat-card-header>
+        <mat-card-title>Related Deals</mat-card-title>
+      </mat-card-header>
+      <mat-card-content class="flex flex-col gap-3">
+        @for (deal of relatedDeals; track deal.id) {
+          <div class="flex items-center justify-between gap-4 rounded-medium border border-outline-variant p-3">
+            <div class="min-w-0">
+              <p class="truncate text-title-medium">{{ deal.title }}</p>
+              <p class="truncate text-body-medium text-on-surface-variant">{{ deal.description }}</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-3">
+              <span class="text-body-large">{{ deal.value | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+              <span class="rounded-full bg-surface-container-high px-2 py-1 text-label-medium capitalize">{{ deal.stage }}</span>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-body-medium text-on-surface-variant">No related deals yet.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <!-- 🚧 Placeholder — static mock data, read-only -->
+    <mat-card class="mt-6">
+      <mat-card-header>
+        <mat-card-title>Related Tasks</mat-card-title>
+      </mat-card-header>
+      <mat-card-content class="flex flex-col gap-3">
+        @for (task of relatedTasks; track task.id) {
+          <div class="flex items-center justify-between gap-4 rounded-medium border border-outline-variant p-3">
+            <div class="min-w-0">
+              <p
+                class="truncate text-title-medium"
+                [class.line-through]="task.done"
+                [class.text-on-surface-variant]="task.done"
+              >
+                {{ task.title }}
+              </p>
+              <p class="text-body-medium text-on-surface-variant">Due: {{ task.dueDate | date: 'MMMM d, y' }}</p>
+            </div>
+            <span class="shrink-0 rounded-full bg-surface-container-high px-2 py-1 text-label-medium capitalize">
+              {{ task.priority }}
+            </span>
+          </div>
+        } @empty {
+          <p class="text-body-medium text-on-surface-variant">No related tasks yet.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

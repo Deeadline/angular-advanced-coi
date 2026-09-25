@@ -1,4 +1,23 @@
 
+<mat-toolbar class="flex items-center gap-1">
+  <span class="text-title-large mr-6 font-semibold">Sages CRM</span>
+  <nav class="flex gap-1">
+    <a
+      routerLink="/deals"
+      routerLinkActive="bg-primary-container! text-on-primary-container!"
+      ariaCurrentWhenActive="page"
+      class="text-label-large rounded-extra-small px-3 py-2 hover:bg-surface-container-high"
+      >Deals</a
+    >
+    <a
+      routerLink="/contacts"
+      routerLinkActive="bg-primary-container! text-on-primary-container!"
+      ariaCurrentWhenActive="page"
+      class="text-label-large rounded-extra-small px-3 py-2 hover:bg-surface-container-high"
+      >Contacts</a
+    >
+  </nav>
+</mat-toolbar>
 
 <router-outlet />
  

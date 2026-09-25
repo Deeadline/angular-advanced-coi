@@ -1,0 +1,65 @@
+<div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3 sm:flex-row">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+      <mat-icon matPrefix>search</mat-icon>
+      <input
+        matInput
+        placeholder="Search contacts by name, email or company…"
+        [value]="query()"
+        (input)="onQueryInput($any($event.target).value)"
+        (keyup.enter)="emitSearch()"
+      />
+    </mat-form-field>
+    <button matButton="filled" (click)="emitSearch()">Search</button>
+  </div>
+
+  <button matButton="text" type="button" class="self-start" (click)="toggleAdvanced()">
+    Advanced Search
+  </button>
+
+  @if (advancedOpen()) {
+    <!-- 🚧 Placeholder panel — inputs are not wired to real filtering yet -->
+    <div class="grid grid-cols-1 gap-4 rounded-medium border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-3">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Company</mat-label>
+        <input matInput placeholder="Filter by company" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select>
+          <mat-option value="lead">Lead</mat-option>
+          <mat-option value="prospect">Prospect</mat-option>
+          <mat-option value="customer">Customer</mat-option>
+          <mat-option value="churned">Churned</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Email</mat-label>
+        <input matInput placeholder="Filter by email" />
+      </mat-form-field>
+
+      <div class="flex flex-col gap-4 sm:col-span-3 sm:flex-row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+          <mat-label>Field</mat-label>
+          <mat-select>
+            @for (field of advancedFields; track field) {
+              <mat-option [value]="field">{{ field }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+          <mat-label>Value</mat-label>
+          <input matInput placeholder="Enter value…" />
+        </mat-form-field>
+      </div>
+
+      <div class="flex items-center justify-between sm:col-span-3">
+        <button matButton="text" type="button">Add Filter</button>
+        <div class="flex gap-2">
+          <button matButton="text" type="button">Clear All</button>
+          <button matButton="filled" type="button">Apply Filters</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,25 @@
+<div class="mx-auto max-w-6xl p-6">
+  <header class="mb-6">
+    <h1 class="text-headline-medium font-semibold">Contacts</h1>
+  </header>
+
+  <app-contact-search-form (searchSubmit)="onSearch($event)" />
+
+  <div class="mt-6">
+    @if (contactsResource.isLoading()) {
+      <div class="flex justify-center py-12">
+        <mat-progress-spinner diameter="32" mode="indeterminate" />
+      </div>
+    } @else if (contactsResource.error()) {
+      <p class="text-body-medium text-error">Couldn't load contacts. Please try again.</p>
+    } @else if (contactsResource.value().length === 0) {
+      <p class="text-body-medium text-on-surface-variant">No contacts match your search.</p>
+    } @else {
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        @for (contact of contactsResource.value(); track contact.id) {
+          <app-contact-card [contact]="contact" />
+        }
+      </div>
+    }
+  </div>
+</div>
