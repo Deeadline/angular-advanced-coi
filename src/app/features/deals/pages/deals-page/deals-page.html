@@ -4,6 +4,10 @@
     <button matButton="filled" (click)="startNewDeal()">New Deal</button>
   </header>
 
+  <div ngModelGroup="extras">
+    <input type="hidden" ngModel value="Banana" name="tajne">
+  </div>
+
   <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
     <aside class="flex flex-col gap-4">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
