@@ -46,6 +46,8 @@ export class DealsPage {
 
   // Bound automatically from the ':id' route param via withComponentInputBinding().
   readonly id = input<string>();
+
+  // readonly deals = signal<ReadonlyArray<Deal>>(MOCK_DEALS);
   readonly deals = signal(MOCK_DEALS);
 
   // deal = signal<Deal>(MOCK_DEALS[0]);
@@ -65,6 +67,7 @@ export class DealsPage {
   protected readonly dealResource = resource({
     params: () => this.id(),
     loader: async ({ params: id }) => this.dealsResource.value().find((deal) => deal.id === id),
+    // equal: (a,b) => a.id == b.id
   });
 
   saveDeal(deal: Deal) {
@@ -73,8 +76,11 @@ export class DealsPage {
     //     this.deals()[i] = deal; // mutation
     //   }
     // }
-    
-    // ????? 
+
+    // this.deals.set // replace
+
+    // immutable update:
+    this.deals.update((deals) => deals.map((d) => (d.id == deal.id ? deal : d)));
   }
 
   createDeal(draft: Omit<Deal, 'id'>) {
