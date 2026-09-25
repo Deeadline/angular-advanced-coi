@@ -1,4 +1,12 @@
-import { Component, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  InjectionToken,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   MatCard,
   MatCardHeader,
@@ -22,6 +30,14 @@ const STAGES: readonly DealStage[] = [
   'closed-won',
   'closed-lost',
 ];
+
+export interface IMayHaveUnsavedChanges {
+  hasUnsavedChanges(): boolean;
+}
+export const IMayHaveUnsavedChanges = new InjectionToken<IMayHaveUnsavedChanges>(
+  'IMayHaveUnsavedChanges',
+  { factory: () => ({ hasUnsavedChanges: () => false }) },
+);
 
 @Component({
   imports: [
@@ -98,7 +114,7 @@ const STAGES: readonly DealStage[] = [
     </form>
   `,
 })
-export class DealEditForm {
+export class DealEditForm /* extends BaseWszystkoForm */ {
   readonly deal = input<Deal | undefined>();
 
   readonly save = output<Deal>();
@@ -109,9 +125,13 @@ export class DealEditForm {
 
   modelRef = viewChild<NgModel>('modelRef');
   // formRef = viewChild<NgForm>('formRef');
-  
+
   // formRef = viewChild(NgForm);
   formRef = viewChild(ControlContainer);
+
+  hasUnsavedChanges() {
+    return !!this.formRef()?.dirty;
+  }
 
   draft = linkedSignal<Deal>(() => (this.deal() ? { ...this.deal()! } : { ...DealDraft }));
 

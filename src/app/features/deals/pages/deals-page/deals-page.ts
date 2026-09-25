@@ -8,6 +8,7 @@ import {
   resource,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -19,7 +20,10 @@ import { MatCard, MatCardContent } from '@angular/material/card';
 import { DealsApi, MOCK_DEALS } from '../../data/deals-api';
 import { DealList } from '../../components/deal-list/deal-list';
 import { DealView } from '../../components/deal-view/deal-view';
-import { DealEditForm } from '../../components/deal-edit-form/deal-edit-form';
+import {
+  DealEditForm,
+  IMayHaveUnsavedChanges,
+} from '../../components/deal-edit-form/deal-edit-form';
 import { Deal } from '../../models/deal.model';
 
 @Component({
@@ -86,7 +90,14 @@ export class DealsPage {
     this.filterText.set(value);
   }
 
+  // editorRef = viewChild(DealEditForm)
+
+  // Capability / Role
+  editorRef = viewChild(IMayHaveUnsavedChanges);
+
   protected selectDeal(id: string): void {
+    if (this.editorRef()?.hasUnsavedChanges()) return;
+
     // this.editMode.set(false);
     this.router.navigate(['/deals', id]);
   }
