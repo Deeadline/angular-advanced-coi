@@ -4,6 +4,6 @@ import { Service } from '@angular/core';
 @Service()
 export class AuthService {
   getAuthToken(): string {
-    return 'mock-dev-token';
+    return 'mock-access-u1';
   }
 }
