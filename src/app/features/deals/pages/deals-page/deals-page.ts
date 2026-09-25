@@ -27,6 +27,7 @@ import {
   IMayHaveUnsavedChanges,
 } from '../../components/deal-edit-form/deal-edit-form';
 import { Deal } from '../../models/deal.model';
+import { NeverPipe } from '@shared/pipes/never-pipe';
 
 @Component({
   imports: [
@@ -41,6 +42,7 @@ import { Deal } from '../../models/deal.model';
     MatProgressSpinner,
     MatCard,
     MatCardContent,
+    NeverPipe
   ],
   selector: 'app-deals-page',
   styles: ``,

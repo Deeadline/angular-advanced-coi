@@ -5,7 +5,7 @@
   </header>
 
   <div ngModelGroup="extras">
-    <input type="hidden" ngModel value="Banana" name="tajne">
+    <input type="hidden" ngModel value="Banana" name="tajne" />
   </div>
 
   <div class="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
@@ -38,17 +38,9 @@
     </aside>
 
     <section>
-      @if (editMode()) {
-        @if (dealResource.value(); as deal) {
-          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cancelled)="cancelEdit()" />
-        } @else {
-          <mat-card>
-            <mat-card-content class="text-body-medium text-on-surface-variant">
-              Loading Form ...
-            </mat-card-content>
-          </mat-card>
-        }
-      } @else if (dealResource.hasValue()) {
+      @let mode = displayMode();
+
+      @if (mode == 'view') {
         @if (dealResource.value(); as deal) {
           <app-deal-view [deal]="deal" (edit)="startEdit()" />
         } @else {
@@ -58,6 +50,20 @@
             </mat-card-content>
           </mat-card>
         }
+      } @else if (mode == 'edit') {
+        @if (dealResource.value(); as deal) {
+          <app-deal-edit-form [deal]="deal" (save)="saveDeal($event)" (cancelled)="cancelEdit()" />
+        } @else {
+          <mat-card>
+            <mat-card-content class="text-body-medium text-on-surface-variant">
+              Loading Form ...
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else if (mode == 'create') {
+        <app-deal-edit-form (save)="createDeal($event)" (cancelled)="cancelEdit()" />
+      } @else {
+        {{ mode | never: 'Invalid mode' }}
       }
     </section>
   </div>
