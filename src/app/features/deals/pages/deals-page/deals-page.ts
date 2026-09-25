@@ -60,12 +60,26 @@ export class DealsPage {
     loader: ({ params }) => this.dealsApi.searchDeals(params), // effect promise
   });
 
-  // Resouce Chain: // Country -> Region -> City 
+  // Resouce Chain: // Country -> Region -> City
 
   protected readonly dealResource = resource({
     params: () => this.id(),
     loader: async ({ params: id }) => this.dealsResource.value().find((deal) => deal.id === id),
   });
+
+  saveDeal(deal: Deal) {
+    for (let i in this.deals()) {
+      if (this.deals()[i].id == deal.id) {
+        this.deals()[i] = deal;
+      }
+    }
+  }
+
+  createDeal(draft: Omit<Deal, 'id'>) {
+    const deal: Deal = { id: crypto.randomUUID(), ...draft };
+
+    this.deals().push(deal);
+  }
 
   protected onFilterInput(value: string): void {
     this.filterText.set(value);

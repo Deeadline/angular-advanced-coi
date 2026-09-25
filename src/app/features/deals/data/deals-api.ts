@@ -6,7 +6,7 @@ const FAKE_LATENCY_MS = 400;
 
 // Flat mock dataset — covers: normal item, long text, missing optional field, closed/inactive item,
 // zero-value edge case, and repeated items for list rendering.
-export const MOCK_DEALS: readonly Deal[] = [
+export const MOCK_DEALS:  Deal[] = [
   {
     id: '1',
     title: 'Enterprise License — Tech Solutions',
