@@ -59,3 +59,77 @@ Inspect existing:
 Prefer existing established patterns unless they violate explicit architecture rules.
 
 ---
+
+# Core principle
+
+Architecture should reflect:
+
+```text
+ownership
+lifetime
+direction
+cardinality
+variability
+rate of change
+dependency direction
+```
+
+Mechanisms such as:
+
+```text
+signal()
+input()
+output()
+model()
+service
+store
+InjectionToken
+provider
+contentChild()
+viewChild()
+ng-content
+ng-template
+API
+CSS variables
+```
+
+are implementation tools, not architecture by themselves.
+
+---
+
+
+# 1. Gather behavioral input
+
+Input should contain as much as available of:
+
+```text
+feature/page/component tree
+
+user-visible actions
+
+data displayed
+
+editable values
+
+derived values
+
+async operations
+
+navigation
+
+validation
+
+permissions
+
+cross-component interactions
+
+dynamic composition requirements
+
+extension/plugin requirements
+
+persistence requirements
+```
+
+Repository code is also input.
+
+Do not ask the user questions that can be answered by inspecting existing code.
