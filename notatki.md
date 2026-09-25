@@ -50,3 +50,10 @@ https://immerjs.github.io/immer/
 
 # CQS - set or get, not both - state is not always immidiately
 https://en.wikipedia.org/wiki/Command%E2%80%93query_separation
+
+
+# UX - Principle of least astonisment - Do not break web browser UX semantics.
+https://en.wikipedia.org/wiki/Principle_of_least_astonishment
+
+- Deep linking - link not to page, but to Query State
+
